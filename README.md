@@ -6,19 +6,20 @@ A 3-minute (180-second) top-down 2D driving vigilance game built with vanilla HT
 Participants navigate a city grid for a continuous **3-minute (180,000 ms)** session, collecting as many packages as possible while responding to unexpected road situations and a primary Psychomotor Vigilance Test (PVT) visual probe.
 
 ## Controls
-- **Accelerate / Move Forward:** `Up Arrow`
-- **Slow Down / Reverse:** `Down Arrow`
-- **Steer Left / Right:** `Left Arrow` / `Right Arrow`
-- **Brake / Stop Car & Respond to Green Circle:** `Spacebar`
+- **Drive Straight Up:** `Up Arrow`
+- **Drive Straight Down:** `Down Arrow`
+- **Drive Straight Left:** `Left Arrow`
+- **Drive Straight Right:** `Right Arrow`
+- **Stop Car & Respond to Green Circle:** `Spacebar`
 
 ## Gameplay & Dual-Task Mechanics
 1. **Endless Package Collection:** Three yellow packages appear at randomized road locations on the top-left minimap. Driving over a package collects it and immediately spawns a new package elsewhere on the map.
 2. **Unexpected Driving Events:** Five road scenarios appear dynamically at random intervals with a brief situation notice (without revealing key hints):
    - **Red Traffic Light:** Stop before the intersection.
-   - **Pedestrian Crossing:** Slow down or stop until clear.
-   - **Road Hazard:** Steer around the obstacle cones.
+   - **Pedestrian Crossing:** Stop or wait until clear.
+   - **Road Hazard:** Move around the obstacle cones.
    - **Ambulance Approaching:** Move aside to let it pass.
-   - **Roadblock:** Steer away and take an alternate route.
+   - **Roadblock:** Take another road around the barrier.
 3. **Primary PVT Vigilance Stimulus:** A green circle illuminates at the top-center of the screen after randomized, unpredictable intervals (2.0s–6.0s) with no countdown warning. Participants press `Spacebar` as quickly as possible upon onset.
 
 ## PVT Metrics & Data Export
