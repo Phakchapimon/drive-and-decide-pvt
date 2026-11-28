@@ -662,4 +662,1132 @@
         formulaNote: "Mean reciprocal reaction time in 1/seconds (average of 1/RT for all valid trials, RT ≥ 100 ms)",
         compute: (validTrials) => {
           if (!validTrials.length) return "N/A";
-          const mean = validTrials.reduce((sum, t) => sum + (1000 / t.rtMs), 0)
+          const mean = validTrials.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / validTrials.length;
+          return `${mean.toFixed(3)} 1/s`;
+        }
+      },
+      {
+        id: "m2_mean_recip_rt_excl_lapses",
+        name: "2. 1/RT500 (Mean Reciprocal RT Excl. Lapses)",
+        formulaNote: "Mean reciprocal RT excluding lapses (RT ≤ 500 ms) in 1/seconds",
+        compute: (validTrials) => {
+          const nonLapse = validTrials.filter(t => t.rtMs <= LAPSE_THRESHOLD_MS);
+          if (!nonLapse.length) return "N/A";
+          const mean = nonLapse.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / nonLapse.length;
+          return `${mean.toFixed(3)} 1/s`;
+        }
+      },
+      {
+        id: "m3_recip_rt_variability",
+        name: "3. 1/RT Variability",
+        formulaNote: "Range between the 10th and 90th percentile of reciprocal RTs (in 1/seconds)",
+        compute: (validTrials) => {
+          if (!validTrials.length) return "N/A";
+          const sortedRecips = validTrials.map(t => 1000 / t.rtMs).sort((a, b) => a - b);
+          const p10 = getPercentile(sortedRecips, 0.10);
+          const p90 = getPercentile(sortedRecips, 0.90);
+          return `${(p90 - p10).toFixed(3)} 1/s`;
+        }
+      },
+      {
+        id: "m4_false_rt",
+        name: "4. False RT",
+        formulaNote: "Number of false responses (presses without a stimulus or RT < 100 ms) ÷ number of valid stimuli (%)",
+        compute: (validTrials, falseStartCount) => {
+          if (!validTrials.length) return "N/A";
+          const pct = (falseStartCount / validTrials.length) * 100;
+          return `${pct.toFixed(1)}% (${falseStartCount}/${validTrials.length})`;
+        }
+      },
+      {
+        id: "m5_lapses",
+        name: "5. Lapses",
+        formulaNote: "Number or proportion of responses with RT > 500 ms (including unresponded timeouts)",
+        compute: (validTrials) => {
+          const lapseCount = validTrials.filter(t => t.rtMs > LAPSE_THRESHOLD_MS || t.status === "lapse").length;
+          const pct = validTrials.length ? ((lapseCount / validTrials.length) * 100).toFixed(1) : "0.0";
+          return `${lapseCount} (${pct}%)`;
+        }
+      },
+      {
+        id: "m6_fastest_10",
+        name: "6. Fastest 10%",
+        formulaNote: "Mean reciprocal of the fastest 10% of RTs in 1/seconds",
+        compute: (validTrials) => {
+          if (!validTrials.length) return "N/A";
+          const sortedAsc = [...validTrials].sort((a, b) => a.rtMs - b.rtMs);
+          const k = Math.max(1, Math.ceil(sortedAsc.length * 0.10));
+          const fastest = sortedAsc.slice(0, k);
+          const meanRecip = fastest.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / fastest.length;
+          return `${meanRecip.toFixed(3)} 1/s`;
+        }
+      },
+      {
+        id: "m7_slowest_10",
+        name: "7. Slowest 10%",
+        formulaNote: "Mean reciprocal of the slowest 10% of RTs in 1/seconds",
+        compute: (validTrials) => {
+          if (!validTrials.length) return "N/A";
+          const sortedDesc = [...validTrials].sort((a, b) => b.rtMs - a.rtMs);
+          const k = Math.max(1, Math.ceil(sortedDesc.length * 0.10));
+          const slowest = sortedDesc.slice(0, k);
+          const meanRecip = slowest.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / slowest.length;
+          return `${meanRecip.toFixed(3)} 1/s`;
+        }
+      }
+    ];
+
+    /**
+     * =========================================================================
+     * 2. CANVAS & EXACT VIEWPORT CENTERING
+     * =========================================================================
+     */
+    const GRID_LINES = [320, 960, 1600, 2240];
+    const WORLD_SIZE = 2560;
+    const ROAD_WIDTH = 140;
+    const HALF_ROAD = ROAD_WIDTH / 2;
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const miniCanvas = document.getElementById("minimapCanvas");
+    const miniCtx = miniCanvas.getContext("2d");
+
+    function fillRoundedRect(context, x, y, width, height, radius) {
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.lineTo(x + width - radius, y);
+      context.quadraticCurveTo(x + width, y, x + width, y + radius);
+      context.lineTo(x + width, y + height - radius);
+      context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      context.lineTo(x + radius, y + height);
+      context.quadraticCurveTo(x, y + height, x, y + height - radius);
+      context.lineTo(x, y + radius);
+      context.quadraticCurveTo(x, y, x + radius, y);
+      context.closePath();
+      context.fill();
+    }
+
+    function syncCanvasSize() {
+      const rect = canvas.getBoundingClientRect();
+      const targetW = Math.max(1, Math.round(rect.width || window.innerWidth));
+      const targetH = Math.max(1, Math.round(rect.height || window.innerHeight));
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      return { w: targetW, h: targetH };
+    }
+    window.addEventListener("resize", syncCanvasSize);
+    syncCanvasSize();
+
+    /**
+     * =========================================================================
+     * 3. GAME STATE, SEPARATED CONTROLS & TRIAL ARRAYS
+     * =========================================================================
+     */
+    let gameState = "start";
+    let participantId = "P01";
+    let sessionStartPerf = 0;
+    let lastFramePerf = 0;
+
+    const keys = {
+      up: false,
+      down: false,
+      left: false,
+      right: false,
+      brake: false
+    };
+
+    const car = {
+      x: 320,
+      y: 1600,
+      angle: -Math.PI / 2,
+      vx: 0,
+      vy: 0,
+      speed: 0,
+      maxSpeed: 310,
+      accel: 1500,
+      friction: 1150,
+      brakeDecel: 2600,
+      width: 26,
+      height: 46
+    };
+
+    const ACTIVE_PACKAGE_COUNT = 3;
+    let packages = [];
+    let packagesCollected = 0;
+
+    let activeDrivingEvent = null;
+    let nextDrivingEventPerf = 0;
+    let drivingEventsEncountered = 0;
+    let drivingErrorsOrCollisions = 0;
+    let drivingEventRecords = [];
+
+    let pvtActiveTrial = null;
+    let nextPvtStimulusPerf = 0;
+    let pvtStimulusCounter = 0;
+    let pvtStimulusRecords = [];
+    let pvtFalseStartRecords = [];
+    let feedbackTimeout = null;
+
+    /**
+     * =========================================================================
+     * 4. KEYBOARD INPUT HANDLERS
+     * =========================================================================
+     */
+    window.addEventListener("keydown", (e) => {
+      const code = e.code;
+
+      if (code === "ArrowUp") { keys.up = true; if (gameState === "playing") e.preventDefault(); }
+      if (code === "ArrowDown") { keys.down = true; if (gameState === "playing") e.preventDefault(); }
+      if (code === "ArrowLeft") { keys.left = true; if (gameState === "playing") e.preventDefault(); }
+      if (code === "ArrowRight") { keys.right = true; if (gameState === "playing") e.preventDefault(); }
+      if (code === "KeyB") { keys.brake = true; if (gameState === "playing") e.preventDefault(); }
+
+      if (code === "Space") {
+        if (gameState === "playing") {
+          e.preventDefault();
+          if (!e.repeat) {
+            handlePvtSpacebarPress(performance.now());
+          }
+        }
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const code = e.code;
+      if (code === "ArrowUp") keys.up = false;
+      if (code === "ArrowDown") keys.down = false;
+      if (code === "ArrowLeft") keys.left = false;
+      if (code === "ArrowRight") keys.right = false;
+      if (code === "KeyB") keys.brake = false;
+    });
+
+    /**
+     * =========================================================================
+     * 5. PRIMARY VIGILANCE TEST (PVT) ENGINE
+     * =========================================================================
+     */
+    function scheduleNextPvtStimulus(nowPerf) {
+      const randomIsiMs = 2000 + Math.random() * 4000;
+      nextPvtStimulusPerf = nowPerf + randomIsiMs;
+    }
+
+    function triggerPvtStimulus(nowPerf) {
+      pvtStimulusCounter++;
+      pvtActiveTrial = {
+        stimulusNumber: pvtStimulusCounter,
+        participantId,
+        onsetPerfMs: nowPerf,
+        onsetSessionMs: Math.round(nowPerf - sessionStartPerf),
+        responsePerfMs: null,
+        responseSessionMs: null,
+        rtMs: null,
+        reciprocalRt: null,
+        status: "pending",
+        responded: false
+      };
+      document.getElementById("pvtStimulusCircle").classList.add("visible");
+    }
+
+    function hidePvtStimulus() {
+      document.getElementById("pvtStimulusCircle").classList.remove("visible");
+    }
+
+    function showPvtFeedback(text, color) {
+      const tag = document.getElementById("pvtFeedbackTag");
+      tag.textContent = text;
+      tag.style.color = color;
+      tag.classList.add("show");
+      clearTimeout(feedbackTimeout);
+      feedbackTimeout = setTimeout(() => tag.classList.remove("show"), 950);
+    }
+
+    function handlePvtSpacebarPress(nowPerf) {
+      if (!pvtActiveTrial) {
+        pvtFalseStartRecords.push({
+          falseStartNumber: pvtFalseStartRecords.length + 1,
+          participantId,
+          stimulusNumber: null,
+          onsetSessionMs: "",
+          responseSessionMs: Math.round(nowPerf - sessionStartPerf),
+          rtMs: "",
+          reciprocalRt: "",
+          status: "false_start_no_stimulus"
+        });
+        showPvtFeedback("FALSE START (No Green Circle)", "#f59e0b");
+        return;
+      }
+
+      if (pvtActiveTrial.responded) return;
+
+      const rt = nowPerf - pvtActiveTrial.onsetPerfMs;
+
+      if (rt < FALSE_START_MS) {
+        pvtFalseStartRecords.push({
+          falseStartNumber: pvtFalseStartRecords.length + 1,
+          participantId,
+          stimulusNumber: pvtActiveTrial.stimulusNumber,
+          onsetSessionMs: pvtActiveTrial.onsetSessionMs,
+          responseSessionMs: Math.round(nowPerf - sessionStartPerf),
+          rtMs: Math.round(rt),
+          reciprocalRt: "",
+          status: "false_start_lt_100ms"
+        });
+        showPvtFeedback(`FALSE START (${Math.round(rt)} ms < 100ms)`, "#f59e0b");
+        return;
+      }
+
+      pvtActiveTrial.responded = true;
+      pvtActiveTrial.responsePerfMs = nowPerf;
+      pvtActiveTrial.responseSessionMs = Math.round(nowPerf - sessionStartPerf);
+      pvtActiveTrial.rtMs = Math.round(rt);
+      pvtActiveTrial.reciprocalRt = Number((1000 / rt).toFixed(4));
+
+      if (rt > LAPSE_THRESHOLD_MS) {
+        pvtActiveTrial.status = "lapse";
+        showPvtFeedback(`${pvtActiveTrial.rtMs} ms — LAPSE (>500ms)`, "#ef4444");
+      } else {
+        pvtActiveTrial.status = "valid";
+        showPvtFeedback(`${pvtActiveTrial.rtMs} ms (${pvtActiveTrial.reciprocalRt.toFixed(2)} 1/s)`, "#22c55e");
+      }
+
+      pvtStimulusRecords.push({ ...pvtActiveTrial });
+      pvtActiveTrial = null;
+      hidePvtStimulus();
+      scheduleNextPvtStimulus(nowPerf);
+    }
+
+    function checkPvtTimeout(nowPerf) {
+      if (!pvtActiveTrial) return;
+      if (nowPerf - pvtActiveTrial.onsetPerfMs >= PVT_RESPONSE_WINDOW_MS) {
+        pvtActiveTrial.responded = true;
+        pvtActiveTrial.rtMs = PVT_RESPONSE_WINDOW_MS;
+        pvtActiveTrial.reciprocalRt = Number((1000 / PVT_RESPONSE_WINDOW_MS).toFixed(4));
+        pvtActiveTrial.status = "lapse";
+
+        pvtStimulusRecords.push({ ...pvtActiveTrial });
+        pvtActiveTrial = null;
+        hidePvtStimulus();
+        showPvtFeedback("MISSED STIMULUS — LAPSE", "#ef4444");
+        scheduleNextPvtStimulus(nowPerf);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 6. ENDLESS PACKAGE SPAWNING & MAP GEOMETRY
+     * =========================================================================
+     */
+    function isPointOnRoad(x, y) {
+      if (x < 320 - HALF_ROAD || x > 2240 + HALF_ROAD || y < 320 - HALF_ROAD || y > 2240 + HALF_ROAD) {
+        return false;
+      }
+      const nearV = GRID_LINES.some(gx => Math.abs(x - gx) <= HALF_ROAD);
+      const nearH = GRID_LINES.some(gy => Math.abs(y - gy) <= HALF_ROAD);
+      return nearV || nearH;
+    }
+
+    function getNearestRoadAxis(x, y) {
+      let minV = Infinity, bestVx = GRID_LINES[0];
+      for (const gx of GRID_LINES) {
+        const d = Math.abs(x - gx);
+        if (d < minV) { minV = d; bestVx = gx; }
+      }
+      let minH = Infinity, bestHy = GRID_LINES[0];
+      for (const gy of GRID_LINES) {
+        const d = Math.abs(y - gy);
+        if (d < minH) { minH = d; bestHy = gy; }
+      }
+      return minV < minH
+        ? { orientation: "vertical", roadCoord: bestVx }
+        : { orientation: "horizontal", roadCoord: bestHy };
+    }
+
+    function generateRandomPackagePosition() {
+      for (let attempt = 0; attempt < 40; attempt++) {
+        const isVertical = Math.random() < 0.5;
+        const line = GRID_LINES[Math.floor(Math.random() * GRID_LINES.length)];
+        const offsetAlongRoad = 380 + Math.random() * 1800;
+
+        const x = isVertical ? line : offsetAlongRoad;
+        const y = isVertical ? offsetAlongRoad : line;
+
+        const farFromCar = Math.hypot(x - car.x, y - car.y) > 260;
+        const farFromOthers = packages.every(p => Math.hypot(x - p.x, y - p.y) > 240);
+
+        if (farFromCar && farFromOthers) {
+          return { x, y };
+        }
+      }
+      return { x: 1600, y: 960 };
+    }
+
+    function initPackages() {
+      packages = [];
+      for (let i = 0; i < ACTIVE_PACKAGE_COUNT; i++) {
+        const pos = generateRandomPackagePosition();
+        packages.push({ id: i + 1, x: pos.x, y: pos.y });
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 7. UNEXPECTED DRIVING EVENTS (STRICTLY ALIGNED TO ROAD AXIS)
+     * =========================================================================
+     */
+    const DRIVING_EVENT_TYPES = [
+      "traffic_light",
+      "pedestrian",
+      "road_hazard",
+      "ambulance",
+      "roadblock"
+    ];
+
+    const EVENT_NOTIFICATIONS = {
+      traffic_light: "RED TRAFFIC LIGHT AHEAD!",
+      pedestrian: "PEDESTRIAN CROSSING AHEAD!",
+      road_hazard: "ROAD HAZARD AHEAD!",
+      ambulance: "AMBULANCE APPROACHING!",
+      roadblock: "ROADBLOCK AHEAD!"
+    };
+
+    function scheduleNextDrivingEvent(nowPerf) {
+      nextDrivingEventPerf = nowPerf + 8000 + Math.random() * 6000;
+    }
+
+    function trySpawnDrivingEvent(nowPerf) {
+      if (activeDrivingEvent) return;
+      if (car.speed < 50) {
+        nextDrivingEventPerf = nowPerf + 1000;
+        return;
+      }
+
+      const axis = getNearestRoadAxis(car.x, car.y);
+
+      // Snap road direction strictly orthogonal to the road axis so events stay on the road
+      let roadDirX = 0;
+      let roadDirY = 0;
+      if (axis.orientation === "vertical") {
+        roadDirY = car.vy >= 0 ? 1 : -1;
+      } else {
+        roadDirX = car.vx >= 0 ? 1 : -1;
+      }
+
+      let spawnX = axis.orientation === "vertical"
+        ? axis.roadCoord
+        : Math.max(380, Math.min(2180, car.x + roadDirX * 320));
+      let spawnY = axis.orientation === "horizontal"
+        ? axis.roadCoord
+        : Math.max(380, Math.min(2180, car.y + roadDirY * 320));
+
+      if (Math.hypot(spawnX - car.x, spawnY - car.y) < 190) {
+        nextDrivingEventPerf = nowPerf + 1000;
+        return;
+      }
+
+      const type = DRIVING_EVENT_TYPES[Math.floor(Math.random() * DRIVING_EVENT_TYPES.length)];
+      drivingEventsEncountered++;
+      document.getElementById("drivingEventCountDisplay").textContent = drivingEventsEncountered;
+
+      activeDrivingEvent = {
+        eventNumber: drivingEventsEncountered,
+        type,
+        x: spawnX,
+        y: spawnY,
+        orientation: axis.orientation,
+        roadCoord: axis.roadCoord,
+        roadDirX,
+        roadDirY,
+        onsetPerf: nowPerf,
+        onsetSessionMs: Math.round(nowPerf - sessionStartPerf),
+        durationMs: 5500,
+        pedOffset: -HALF_ROAD,
+        ambDistFromCar: 340,
+        respondedAppropriately: false,
+        penalized: false
+      };
+
+      if (type === "road_hazard") {
+        if (axis.orientation === "vertical") activeDrivingEvent.x += 26;
+        else activeDrivingEvent.y += 26;
+      }
+
+      const badge = document.getElementById("roadStatusBadge");
+      const box = document.getElementById("eventNoticeBox");
+      badge.textContent = "ALERT";
+      badge.className = "status-badge active-event";
+      box.textContent = EVENT_NOTIFICATIONS[type];
+      box.className = "alert";
+    }
+
+    function finalizeDrivingEvent(ev, nowPerf, outcomeLabel) {
+      drivingEventRecords.push({
+        participantId,
+        eventNumber: ev.eventNumber,
+        eventType: ev.type,
+        onsetSessionMs: ev.onsetSessionMs,
+        endSessionMs: Math.round(nowPerf - sessionStartPerf),
+        durationMs: Math.round(nowPerf - ev.onsetPerf),
+        outcome: outcomeLabel
+      });
+    }
+
+    function evaluateDrivingEventResponse(dt, nowPerf) {
+      if (!activeDrivingEvent) return;
+      const ev = activeDrivingEvent;
+      const age = nowPerf - ev.onsetPerf;
+      const dist = Math.hypot(car.x - ev.x, car.y - ev.y);
+
+      if (ev.type === "pedestrian") {
+        ev.pedOffset += 46 * dt;
+        if (ev.pedOffset > HALF_ROAD) ev.pedOffset = -HALF_ROAD;
+      }
+      if (ev.type === "ambulance") {
+        ev.ambDistFromCar -= 230 * dt;
+      }
+
+      if (ev.type === "traffic_light" || ev.type === "pedestrian") {
+        if (car.speed < 45 && dist < 240) {
+          ev.respondedAppropriately = true;
+        }
+        if (!ev.respondedAppropriately && !ev.penalized && dist < 45 && car.speed > 130) {
+          ev.penalized = true;
+          drivingErrorsOrCollisions++;
+        }
+      } else if (ev.type === "road_hazard") {
+        if (!ev.penalized && dist < 38) {
+          ev.penalized = true;
+          drivingErrorsOrCollisions++;
+          car.vx *= 0.3;
+          car.vy *= 0.3;
+        } else if (dist > 140 && age > 1500 && !ev.penalized) {
+          ev.respondedAppropriately = true;
+        }
+      } else if (ev.type === "ambulance") {
+        const lateralOffset = ev.orientation === "vertical"
+          ? Math.abs(car.x - ev.roadCoord)
+          : Math.abs(car.y - ev.roadCoord);
+        if (lateralOffset > 28 || car.speed < 60) {
+          ev.respondedAppropriately = true;
+        }
+      } else if (ev.type === "roadblock") {
+        if (dist < 56) {
+          car.vx = -car.vx * 0.4;
+          car.vy = -car.vy * 0.4;
+          if (!ev.penalized) {
+            ev.penalized = true;
+            drivingErrorsOrCollisions++;
+          }
+        } else if (age > 600 && dist > 150) {
+          ev.respondedAppropriately = true;
+        }
+      }
+
+      if (age >= ev.durationMs || (ev.type === "ambulance" && ev.ambDistFromCar < -340) || (ev.type !== "ambulance" && dist > 460 && age > 1800)) {
+        let outcome = "appropriate";
+        if (ev.penalized) {
+          outcome = "collision_or_violation";
+        } else if (!ev.respondedAppropriately) {
+          drivingErrorsOrCollisions++;
+          outcome = "unresponsive";
+        }
+
+        finalizeDrivingEvent(ev, nowPerf, outcome);
+        activeDrivingEvent = null;
+
+        const badge = document.getElementById("roadStatusBadge");
+        const box = document.getElementById("eventNoticeBox");
+        badge.textContent = "NORMAL";
+        badge.className = "status-badge";
+        box.textContent = "Clear road ahead.";
+        box.className = "";
+        scheduleNextDrivingEvent(nowPerf);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 8. MAIN GAME UPDATE LOOP
+     * =========================================================================
+     */
+    function update(dt, nowPerf) {
+      const elapsedMs = nowPerf - sessionStartPerf;
+      const remainingMs = Math.max(0, SESSION_DURATION_MS - elapsedMs);
+
+      const totalSec = Math.ceil(remainingMs / 1000);
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const secs = String(totalSec % 60).padStart(2, "0");
+      const timerEl = document.getElementById("timerDisplay");
+      timerEl.textContent = `${mins}:${secs}`;
+      timerEl.className = remainingMs <= 20000 ? "hud-value warning" : "hud-value";
+
+      if (remainingMs <= 0) {
+        endSession(nowPerf);
+        return;
+      }
+
+      if (!pvtActiveTrial && nowPerf >= nextPvtStimulusPerf && remainingMs > 1200) {
+        triggerPvtStimulus(nowPerf);
+      } else if (pvtActiveTrial) {
+        checkPvtTimeout(nowPerf);
+      }
+
+      let inputX = 0;
+      let inputY = 0;
+      if (!keys.brake) {
+        if (keys.left) inputX -= 1;
+        if (keys.right) inputX += 1;
+        if (keys.up) inputY -= 1;
+        if (keys.down) inputY += 1;
+      }
+
+      if (inputX !== 0 || inputY !== 0) {
+        const mag = Math.hypot(inputX, inputY);
+        const targetVx = (inputX / mag) * car.maxSpeed;
+        const targetVy = (inputY / mag) * car.maxSpeed;
+
+        const blend = Math.min(1, 14 * dt);
+        car.vx += (targetVx - car.vx) * blend;
+        car.vy += (targetVy - car.vy) * blend;
+
+        const targetAngle = Math.atan2(inputY, inputX);
+        let diff = targetAngle - car.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        car.angle += diff * Math.min(1, 18 * dt);
+      } else {
+        const decel = keys.brake ? car.brakeDecel : car.friction;
+        const currentSpeed = Math.hypot(car.vx, car.vy);
+        if (currentSpeed <= decel * dt) {
+          car.vx = 0;
+          car.vy = 0;
+        } else {
+          const scale = (currentSpeed - decel * dt) / currentSpeed;
+          car.vx *= scale;
+          car.vy *= scale;
+        }
+      }
+
+      car.speed = Math.hypot(car.vx, car.vy);
+
+      const nextX = car.x + car.vx * dt;
+      const nextY = car.y + car.vy * dt;
+
+      if (isPointOnRoad(nextX, nextY)) {
+        car.x = nextX;
+        car.y = nextY;
+      } else {
+        if (isPointOnRoad(nextX, car.y)) {
+          car.x = nextX;
+          car.vy = 0;
+        } else if (isPointOnRoad(car.x, nextY)) {
+          car.y = nextY;
+          car.vx = 0;
+        } else {
+          car.vx = 0;
+          car.vy = 0;
+        }
+      }
+
+      document.getElementById("speedDisplay").textContent = Math.round(car.speed * 0.25);
+
+      for (const pkg of packages) {
+        if (Math.hypot(car.x - pkg.x, car.y - pkg.y) < 46) {
+          packagesCollected++;
+          document.getElementById("packageDisplay").textContent = packagesCollected;
+          const newPos = generateRandomPackagePosition();
+          pkg.x = newPos.x;
+          pkg.y = newPos.y;
+        }
+      }
+
+      if (!activeDrivingEvent && nowPerf >= nextDrivingEventPerf && remainingMs > 3000) {
+        trySpawnDrivingEvent(nowPerf);
+      } else if (activeDrivingEvent) {
+        evaluateDrivingEventResponse(dt, nowPerf);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 9. RENDERING
+     * =========================================================================
+     */
+    function render() {
+      const { w, h } = syncCanvasSize();
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(Math.round(w / 2 - car.x), Math.round(h / 2 - car.y));
+
+      drawMap();
+      drawPackages();
+      if (activeDrivingEvent) drawDrivingEvent(activeDrivingEvent);
+      drawCar();
+
+      ctx.restore();
+      drawMinimap();
+    }
+
+    function drawMap() {
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(320 - HALF_ROAD - 12, 320 - HALF_ROAD - 12, 1920 + ROAD_WIDTH + 24, 1920 + ROAD_WIDTH + 24);
+
+      for (let i = 0; i < GRID_LINES.length - 1; i++) {
+        for (let j = 0; j < GRID_LINES.length - 1; j++) {
+          const bx = GRID_LINES[i] + HALF_ROAD + 14;
+          const by = GRID_LINES[j] + HALF_ROAD + 14;
+          const bw = (GRID_LINES[i + 1] - GRID_LINES[i]) - ROAD_WIDTH - 28;
+          const bh = (GRID_LINES[j + 1] - GRID_LINES[j]) - ROAD_WIDTH - 28;
+
+          ctx.fillStyle = (i === 1 && j === 1) ? "#14532d" : "#1e293b";
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.strokeStyle = "#334155";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx, by, bw, bh);
+        }
+      }
+
+      ctx.fillStyle = "#273244";
+      for (const gx of GRID_LINES) {
+        ctx.fillRect(gx - HALF_ROAD, 320 - HALF_ROAD, ROAD_WIDTH, 1920 + ROAD_WIDTH);
+      }
+      for (const gy of GRID_LINES) {
+        ctx.fillRect(320 - HALF_ROAD, gy - HALF_ROAD, 1920 + ROAD_WIDTH, ROAD_WIDTH);
+      }
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.55)";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([22, 20]);
+      for (const gx of GRID_LINES) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 320 - HALF_ROAD);
+        ctx.lineTo(gx, 2240 + HALF_ROAD);
+        ctx.stroke();
+      }
+      for (const gy of GRID_LINES) {
+        ctx.beginPath();
+        ctx.moveTo(320 - HALF_ROAD, gy);
+        ctx.lineTo(2240 + HALF_ROAD, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      for (const gx of GRID_LINES) {
+        for (const gy of GRID_LINES) {
+          ctx.fillStyle = "#2f3c52";
+          ctx.fillRect(gx - HALF_ROAD, gy - HALF_ROAD, ROAD_WIDTH, ROAD_WIDTH);
+        }
+      }
+    }
+
+    function drawPackages() {
+      const pulse = 1 + Math.sin(performance.now() / 200) * 0.14;
+      for (const pkg of packages) {
+        ctx.save();
+        ctx.translate(pkg.x, pkg.y);
+
+        ctx.beginPath();
+        ctx.arc(0, 0, 28 * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(245, 158, 11, 0.25)";
+        ctx.fill();
+
+        ctx.fillStyle = "#f59e0b";
+        ctx.strokeStyle = "#fef3c7";
+        ctx.lineWidth = 2;
+        ctx.fillRect(-14, -14, 28, 28);
+        ctx.strokeRect(-14, -14, 28, 28);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("PKG", 0, 1);
+        ctx.restore();
+      }
+    }
+
+    function drawDrivingEvent(ev) {
+      if (ev.type === "ambulance") {
+        // Keep ambulance strictly centered on the active road centerline (roadCoord)
+        const ambX = ev.orientation === "vertical"
+          ? ev.roadCoord
+          : Math.max(320, Math.min(2240, car.x + ev.roadDirX * ev.ambDistFromCar));
+        const ambY = ev.orientation === "horizontal"
+          ? ev.roadCoord
+          : Math.max(320, Math.min(2240, car.y + ev.roadDirY * ev.ambDistFromCar));
+        const ambAngle = Math.atan2(-ev.roadDirY, -ev.roadDirX);
+
+        ctx.save();
+        ctx.translate(ambX, ambY);
+        ctx.rotate(ambAngle);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-26, -14, 52, 28);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(-6, -4, 12, 8);
+        ctx.fillRect(-2, -8, 4, 16);
+        const flash = Math.floor(performance.now() / 110) % 2 === 0;
+        ctx.fillStyle = flash ? "#ef4444" : "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(8, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
+
+      ctx.save();
+      ctx.translate(ev.x, ev.y);
+
+      if (ev.type === "traffic_light") {
+        ctx.fillStyle = "rgba(239, 68, 68, 0.3)";
+        if (ev.orientation === "vertical") ctx.fillRect(-HALF_ROAD, -10, ROAD_WIDTH, 20);
+        else ctx.fillRect(-10, -HALF_ROAD, 20, ROAD_WIDTH);
+
+        ctx.fillStyle = "#090d16";
+        ctx.fillRect(-16, -40, 32, 80);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-16, -40, 32, 80);
+
+        ctx.beginPath();
+        ctx.arc(0, -22, 10, 0, Math.PI * 2);
+        ctx.fillStyle = "#ef4444";
+        ctx.fill();
+      } else if (ev.type === "pedestrian") {
+        ctx.fillStyle = "rgba(250, 204, 21, 0.22)";
+        if (ev.orientation === "vertical") ctx.fillRect(-HALF_ROAD, -18, ROAD_WIDTH, 36);
+        else ctx.fillRect(-18, -HALF_ROAD, 36, ROAD_WIDTH);
+
+        const px = ev.orientation === "vertical" ? ev.pedOffset : 0;
+        const py = ev.orientation === "horizontal" ? ev.pedOffset : 0;
+        ctx.beginPath();
+        ctx.arc(px, py, 13, 0, Math.PI * 2);
+        ctx.fillStyle = "#facc15";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#0f172a";
+        ctx.stroke();
+      } else if (ev.type === "road_hazard") {
+        for (const [ox, oy] of [[-14, -14], [14, -10], [0, 14]]) {
+          ctx.beginPath();
+          ctx.arc(ox, oy, 10, 0, Math.PI * 2);
+          ctx.fillStyle = "#f97316";
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      } else if (ev.type === "roadblock") {
+        if (ev.orientation === "vertical") {
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(-HALF_ROAD + 4, -14, ROAD_WIDTH - 8, 28);
+          ctx.fillStyle = "#f8fafc";
+          for (let bx = -HALF_ROAD + 14; bx < HALF_ROAD - 16; bx += 26) ctx.fillRect(bx, -14, 12, 28);
+        } else {
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(-14, -HALF_ROAD + 4, 28, ROAD_WIDTH - 8);
+          ctx.fillStyle = "#f8fafc";
+          for (let by = -HALF_ROAD + 14; by < HALF_ROAD - 16; by += 26) ctx.fillRect(-14, by, 28, 12);
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawCar() {
+      ctx.save();
+      ctx.translate(car.x, car.y);
+      ctx.rotate(car.angle);
+
+      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+      fillRoundedRect(ctx, -car.height / 2 + 4, -car.width / 2 + 5, car.height, car.width, 7);
+
+      ctx.fillStyle = "#38bdf8";
+      fillRoundedRect(ctx, -car.height / 2, -car.width / 2, car.height, car.width, 7);
+
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(4, -car.width / 2 + 3, 10, car.width - 6);
+      ctx.fillRect(-16, -car.width / 2 + 4, 6, car.width - 8);
+
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(car.height / 2 - 3, -car.width / 2 + 3, 3, 5);
+      ctx.fillRect(car.height / 2 - 3, car.width / 2 - 8, 3, 5);
+
+      ctx.fillStyle = keys.brake ? "#ff2a2a" : "#7f1d1d";
+      ctx.fillRect(-car.height / 2, -car.width / 2 + 3, 3, 5);
+      ctx.fillRect(-car.height / 2, car.width / 2 - 8, 3, 5);
+
+      ctx.restore();
+    }
+
+    function drawMinimap() {
+      const mw = miniCanvas.width;
+      const mh = miniCanvas.height;
+      const scale = mw / WORLD_SIZE;
+
+      miniCtx.fillStyle = "#0f172a";
+      miniCtx.fillRect(0, 0, mw, mh);
+
+      miniCtx.strokeStyle = "#475569";
+      miniCtx.lineWidth = ROAD_WIDTH * scale;
+      for (const gx of GRID_LINES) {
+        miniCtx.beginPath();
+        miniCtx.moveTo(gx * scale, 320 * scale);
+        miniCtx.lineTo(gx * scale, 2240 * scale);
+        miniCtx.stroke();
+      }
+      for (const gy of GRID_LINES) {
+        miniCtx.beginPath();
+        miniCtx.moveTo(320 * scale, gy * scale);
+        miniCtx.lineTo(2240 * scale, gy * scale);
+        miniCtx.stroke();
+      }
+
+      for (const pkg of packages) {
+        miniCtx.fillStyle = "#f59e0b";
+        miniCtx.beginPath();
+        miniCtx.arc(pkg.x * scale, pkg.y * scale, 4.5, 0, Math.PI * 2);
+        miniCtx.fill();
+      }
+
+      miniCtx.save();
+      miniCtx.translate(car.x * scale, car.y * scale);
+      miniCtx.rotate(car.angle);
+      miniCtx.fillStyle = "#38bdf8";
+      miniCtx.beginPath();
+      miniCtx.moveTo(6, 0);
+      miniCtx.lineTo(-4, -4);
+      miniCtx.lineTo(-4, 4);
+      miniCtx.closePath();
+      miniCtx.fill();
+      miniCtx.restore();
+    }
+
+    /**
+     * =========================================================================
+     * 10. SESSION LIFECYCLE, RESULTS DISPLAY & DUAL CSV EXPORTS
+     * =========================================================================
+     */
+    function gameLoop(nowPerf) {
+      if (gameState !== "playing") return;
+      const dt = Math.min(0.05, (nowPerf - lastFramePerf) / 1000);
+      lastFramePerf = nowPerf;
+      update(dt, nowPerf);
+      if (gameState === "playing") {
+        render();
+        requestAnimationFrame(gameLoop);
+      }
+    }
+
+    function startSession() {
+      participantId = document.getElementById("participantIdInput").value.trim() || "P01";
+
+      keys.up = keys.down = keys.left = keys.right = keys.brake = false;
+      if (document.activeElement) document.activeElement.blur();
+      canvas.focus();
+
+      car.x = 320;
+      car.y = 1600;
+      car.angle = -Math.PI / 2;
+      car.vx = 0;
+      car.vy = 0;
+      car.speed = 0;
+
+      packagesCollected = 0;
+      drivingEventsEncountered = 0;
+      drivingErrorsOrCollisions = 0;
+      drivingEventRecords = [];
+      activeDrivingEvent = null;
+
+      pvtActiveTrial = null;
+      pvtStimulusCounter = 0;
+      pvtStimulusRecords = [];
+      pvtFalseStartRecords = [];
+      hidePvtStimulus();
+
+      document.getElementById("packageDisplay").textContent = "0";
+      document.getElementById("drivingEventCountDisplay").textContent = "0";
+      document.getElementById("roadStatusBadge").textContent = "NORMAL";
+      document.getElementById("roadStatusBadge").className = "status-badge";
+      document.getElementById("eventNoticeBox").textContent = "Clear road ahead.";
+      document.getElementById("eventNoticeBox").className = "";
+
+      initPackages();
+
+      document.getElementById("startScreen").classList.add("hidden");
+      document.getElementById("resultsScreen").classList.add("hidden");
+
+      gameState = "playing";
+      sessionStartPerf = performance.now();
+      lastFramePerf = sessionStartPerf;
+      scheduleNextDrivingEvent(sessionStartPerf);
+      scheduleNextPvtStimulus(sessionStartPerf);
+
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function endSession(nowPerf) {
+      if (pvtActiveTrial) {
+        pvtActiveTrial.status = "incomplete_end";
+        pvtStimulusRecords.push({ ...pvtActiveTrial });
+        pvtActiveTrial = null;
+        hidePvtStimulus();
+      }
+      if (activeDrivingEvent) {
+        finalizeDrivingEvent(activeDrivingEvent, nowPerf, "incomplete_end");
+        activeDrivingEvent = null;
+      }
+
+      gameState = "ended";
+      renderResultsScreen();
+      document.getElementById("resultsScreen").classList.remove("hidden");
+    }
+
+    function renderResultsScreen() {
+      const validStimuli = pvtStimulusRecords.filter(t => t.status === "valid" || t.status === "lapse");
+      const lapseTrials = pvtStimulusRecords.filter(t => t.status === "lapse");
+      const falseStartCount = pvtFalseStartRecords.length;
+
+      document.getElementById("sessionMetaText").textContent =
+        `Participant: ${participantId} | Session Duration: 180.0s | Total Stimuli Presented: ${pvtStimulusRecords.length}`;
+
+      document.getElementById("resPackages").textContent = packagesCollected;
+      document.getElementById("resDrivingEvents").textContent = drivingEventsEncountered;
+      document.getElementById("resDrivingErrors").textContent = drivingErrorsOrCollisions;
+
+      document.getElementById("resPvtValid").textContent = validStimuli.length;
+      document.getElementById("resPvtLapses").textContent = lapseTrials.length;
+      document.getElementById("resPvtFalseStarts").textContent = falseStartCount;
+
+      const tbody = document.getElementById("pvtMetricsBody");
+      tbody.innerHTML = "";
+
+      for (const metric of PVT_SEVEN_METRICS) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${metric.name}</strong></td>
+          <td style="color:var(--text-muted);">${metric.formulaNote}</td>
+          <td class="metric-val">${metric.compute(validStimuli, falseStartCount)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function triggerCsvDownload(filename, headers, rows) {
+      const csvContent = [
+        headers.join(","),
+        ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))
+      ].join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadPvtCSV() {
+      const headers = [
+        "participant_id",
+        "record_type",
+        "stimulus_number",
+        "stimulus_onset_ms",
+        "response_timestamp_ms",
+        "reaction_time_ms",
+        "reciprocal_rt_1_per_s",
+        "trial_status",
+        "packages_collected_total",
+        "driving_events_total",
+        "driving_errors_total"
+      ];
+
+      const combinedLogs = [
+        ...pvtStimulusRecords.map(t => ({
+          sortTime: t.onsetSessionMs,
+          row: [
+            t.participantId,
+            "stimulus",
+            t.stimulusNumber,
+            t.onsetSessionMs,
+            t.responseSessionMs !== null ? t.responseSessionMs : "",
+            t.rtMs !== null ? t.rtMs : "",
+            t.reciprocalRt !== null ? t.reciprocalRt : "",
+            t.status,
+            packagesCollected,
+            drivingEventsEncountered,
+            drivingErrorsOrCollisions
+          ]
+        })),
+        ...pvtFalseStartRecords.map(f => ({
+          sortTime: f.responseSessionMs,
+          row: [
+            f.participantId,
+            "false_start",
+            f.stimulusNumber !== null ? f.stimulusNumber : "",
+            f.onsetSessionMs,
+            f.responseSessionMs,
+            f.rtMs,
+            "",
+            f.status,
+            packagesCollected,
+            drivingEventsEncountered,
+            drivingErrorsOrCollisions
+          ]
+        }))
+      ].sort((a, b) => a.sortTime - b.sortTime);
+
+      triggerCsvDownload(
+        `drive_decide_pvt_${participantId}_${new Date().toISOString().slice(0, 10)}.csv`,
+        headers,
+        combinedLogs.map(item => item.row)
+      );
+    }
+
+    function downloadDrivingCSV() {
+      const headers = [
+        "participant_id",
+        "event_number",
+        "event_type",
+        "onset_timestamp_ms",
+        "end_timestamp_ms",
+        "duration_ms",
+        "outcome"
+      ];
+
+      const rows = drivingEventRecords.map(ev => [
+        ev.participantId,
+        ev.eventNumber,
+        ev.eventType,
+        ev.onsetSessionMs,
+        ev.endSessionMs,
+        ev.durationMs,
+        ev.outcome
+      ]);
+
+      triggerCsvDownload(
+        `drive_decide_events_${participantId}_${new Date().toISOString().slice(0, 10)}.csv`,
+        headers,
+        rows
+      );
+    }
+
+    document.getElementById("startBtn").addEventListener("click", startSession);
+    document.getElementById("restartBtn").addEventListener("click", startSession);
+    document.getElementById("downloadCsvBtn").addEventListener("click", downloadPvtCSV);
+    document.getElementById("downloadDrivingCsvBtn").addEventListener("click", downloadDrivingCSV);
+
+    initPackages();
+    render();
+  </script>
+</body>
+</html>
