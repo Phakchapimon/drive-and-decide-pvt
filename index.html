@@ -1196,11 +1196,6 @@
         }
       }
 
-      /**
-       * WORLD-RELATIVE RENDERING:
-       * Car is ALWAYS drawn at exact viewport center (cx, cy).
-       * Every world coordinate (wx, wy) maps to screen (cx + (wx - car.x), cy + (wy - car.y)).
-       */
       function worldToScreenX(wx, cx) { return cx + (wx - car.x); }
       function worldToScreenY(wy, cy) { return cy + (wy - car.y); }
 
