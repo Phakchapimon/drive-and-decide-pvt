@@ -1106,4 +1106,599 @@
         }
       }
 
-      car.speed = Math.max(car.reverseMax, Math.min
+      car.speed = Math.max(car.reverseMax, Math.min(car.maxSpeed, car.speed));
+
+      // Smooth Speed-Scaled Steering
+      if (Math.abs(car.speed) > 8) {
+        const turnFactor = Math.min(1, Math.abs(car.speed) / 140) * Math.sign(car.speed);
+        if (keys.left) car.angle -= car.turnSpeed * turnFactor * dt;
+        if (keys.right) car.angle += car.turnSpeed * turnFactor * dt;
+      }
+
+      // Propose next position
+      const nextX = car.x + Math.cos(car.angle) * car.speed * dt;
+      const nextY = car.y + Math.sin(car.angle) * car.speed * dt;
+
+      // Keep car on road network (soft curb bounce if hitting building block)
+      if (isPointOnRoad(nextX, nextY)) {
+        car.x = nextX;
+        car.y = nextY;
+      } else {
+        // Allow sliding along X or Y axis if one direction remains on road
+        if (isPointOnRoad(nextX, car.y)) {
+          car.x = nextX;
+          car.speed *= 0.7;
+        } else if (isPointOnRoad(car.x, nextY)) {
+          car.y = nextY;
+          car.speed *= 0.7;
+        } else {
+          car.speed *= -0.3;
+        }
+      }
+
+      // Roadblock physical barrier collision check
+      if (activeEvent && activeEvent.type === "roadblock") {
+        const distBlock = Math.hypot(car.x - activeEvent.x, car.y - activeEvent.y);
+        if (distBlock < 52) {
+          car.speed = -50;
+        }
+      }
+
+      // Update Speedometer HUD
+      document.getElementById("speedDisplay").textContent = Math.round(Math.abs(car.speed) * 0.25);
+
+      // Check Package Pickups
+      let collectedCount = 0;
+      for (const pkg of packages) {
+        if (!pkg.collected) {
+          if (Math.hypot(car.x - pkg.x, car.y - pkg.y) < 42) {
+            pkg.collected = true;
+          }
+        }
+        if (pkg.collected) collectedCount++;
+      }
+
+      document.getElementById("packageDisplay").textContent = `${collectedCount} / 3`;
+
+      // Check Final Destination Arrival
+      const goalEl = document.getElementById("goalDisplay");
+      if (collectedCount < 3) {
+        goalEl.textContent = "Collect Packages";
+        goalEl.style.color = "#cbd5e1";
+      } else if (!destination.delivered) {
+        goalEl.textContent = "Go to Destination!";
+        goalEl.style.color = "#4ade80";
+        if (Math.hypot(car.x - destination.x, car.y - destination.y) < destination.radius + 12) {
+          destination.delivered = true;
+        }
+      } else {
+        goalEl.textContent = "Delivered! Keep Driving";
+        goalEl.style.color = "#38bdf8";
+      }
+
+      // Handle Active Road Event Lifecycle
+      if (!activeEvent && nowPerf >= nextEventSpawnPerf && remainingMs > 4000) {
+        trySpawnRoadEvent(nowPerf);
+      } else if (activeEvent) {
+        const eventAge = nowPerf - activeEvent.trial.onsetPerfMs;
+
+        // Animate pedestrian across crosswalk
+        if (activeEvent.type === "pedestrian") {
+          activeEvent.pedestrianOffset += 42 * dt;
+          if (activeEvent.pedestrianOffset > HALF_ROAD) {
+            activeEvent.pedestrianOffset = -HALF_ROAD;
+          }
+        }
+
+        // Animate ambulance moving through corridor
+        if (activeEvent.type === "ambulance") {
+          activeEvent.ambulanceProgress += 260 * dt;
+        }
+
+        // Check if car has driven far past the event or timer expired
+        const distFromEvent = Math.hypot(car.x - activeEvent.x, car.y - activeEvent.y);
+        const passedEvent = distFromEvent > 480 && eventAge > 1800;
+
+        if (eventAge >= activeEvent.durationMs || passedEvent) {
+          finalizeActiveEvent(nowPerf);
+        }
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 8. RENDERING (WORLD, EVENTS, PLAYER CAR & MINIMAP)
+     * =========================================================================
+     */
+    function render() {
+      const w = canvas.width;
+      const h = canvas.height;
+
+      // Clear background (grass/urban terrain)
+      ctx.fillStyle = "#16202a";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      // Camera centered on player car
+      ctx.translate(w / 2 - car.x, h / 2 - car.y);
+
+      drawCityGrid();
+      drawMissionMarkers();
+      if (activeEvent) drawActiveRoadEvent(activeEvent);
+      drawPlayerCar();
+
+      ctx.restore();
+
+      drawMinimap();
+    }
+
+    function drawCityGrid() {
+      // Draw city blocks between grid roads
+      ctx.fillStyle = "#1e293b";
+      ctx.strokeStyle = "#334155";
+      ctx.lineWidth = 3;
+
+      for (let i = 0; i < GRID_LINES.length - 1; i++) {
+        for (let j = 0; j < GRID_LINES.length - 1; j++) {
+          const bx = GRID_LINES[i] + HALF_ROAD + 12;
+          const by = GRID_LINES[j] + HALF_ROAD + 12;
+          const bw = (GRID_LINES[i + 1] - GRID_LINES[i]) - ROAD_WIDTH - 24;
+          const bh = (GRID_LINES[j + 1] - GRID_LINES[j]) - ROAD_WIDTH - 24;
+
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.strokeRect(bx, by, bw, bh);
+        }
+      }
+
+      // Draw Asphalt Roads
+      ctx.fillStyle = "#334155";
+      for (const gx of GRID_LINES) {
+        ctx.fillRect(gx - HALF_ROAD, 300 - HALF_ROAD, ROAD_WIDTH, 1800 + ROAD_WIDTH);
+      }
+      for (const gy of GRID_LINES) {
+        ctx.fillRect(300 - HALF_ROAD, gy - HALF_ROAD, 1800 + ROAD_WIDTH, ROAD_WIDTH);
+      }
+
+      // Draw Dashed Center Lane Lines
+      ctx.save();
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.55)";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([22, 22]);
+
+      for (const gx of GRID_LINES) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 300 - HALF_ROAD);
+        ctx.lineTo(gx, 2100 + HALF_ROAD);
+        ctx.stroke();
+      }
+      for (const gy of GRID_LINES) {
+        ctx.beginPath();
+        ctx.moveTo(300 - HALF_ROAD, gy);
+        ctx.lineTo(2100 + HALF_ROAD, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      // Draw Intersection Stop Lines & Crosswalks
+      for (const gx of GRID_LINES) {
+        for (const gy of GRID_LINES) {
+          ctx.fillStyle = "#3b4759";
+          ctx.fillRect(gx - HALF_ROAD, gy - HALF_ROAD, ROAD_WIDTH, ROAD_WIDTH);
+
+          // Subtle zebra stripes at intersection approaches
+          ctx.fillStyle = "rgba(248, 250, 252, 0.35)";
+          for (let s = -45; s <= 35; s += 20) {
+            ctx.fillRect(gx + s, gy - HALF_ROAD - 12, 10, 8);
+            ctx.fillRect(gx + s, gy + HALF_ROAD + 4, 10, 8);
+            ctx.fillRect(gx - HALF_ROAD - 12, gy + s, 8, 10);
+            ctx.fillRect(gx + HALF_ROAD + 4, gy + s, 8, 10);
+          }
+        }
+      }
+    }
+
+    function drawMissionMarkers() {
+      const pulse = 1 + Math.sin(performance.now() / 220) * 0.12;
+
+      // Draw 3 Package Markers
+      for (const pkg of packages) {
+        if (pkg.collected) continue;
+
+        ctx.save();
+        ctx.translate(pkg.x, pkg.y);
+
+        // Glowing halo
+        ctx.beginPath();
+        ctx.arc(0, 0, 28 * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(245, 158, 11, 0.22)";
+        ctx.fill();
+
+        // Package Box
+        ctx.fillStyle = "#f59e0b";
+        ctx.strokeStyle = "#fef3c7";
+        ctx.lineWidth = 2;
+        ctx.fillRect(-14, -14, 28, 28);
+        ctx.strokeRect(-14, -14, 28, 28);
+
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 13px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(`P${pkg.id}`, 0, 1);
+        ctx.restore();
+      }
+
+      // Draw Final Destination Marker
+      const allCollected = packages.every(p => p.collected);
+      ctx.save();
+      ctx.translate(destination.x, destination.y);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, destination.radius * pulse, 0, Math.PI * 2);
+      ctx.fillStyle = allCollected ? "rgba(34, 197, 94, 0.28)" : "rgba(148, 163, 184, 0.15)";
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = allCollected ? "#22c55e" : "#64748b";
+      ctx.stroke();
+
+      ctx.fillStyle = allCollected ? "#4ade80" : "#94a3b8";
+      ctx.font = "bold 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(destination.delivered ? "DONE" : "GOAL", 0, 0);
+      ctx.restore();
+    }
+
+    function drawActiveRoadEvent(ev) {
+      ctx.save();
+      ctx.translate(ev.x, ev.y);
+
+      if (ev.type === "traffic_light") {
+        // Red stop line across road
+        ctx.fillStyle = "rgba(239, 68, 68, 0.35)";
+        ctx.fillRect(-HALF_ROAD, -HALF_ROAD, ROAD_WIDTH, ROAD_WIDTH);
+
+        // Traffic Signal Housing
+        ctx.fillStyle = "#0f172a";
+        ctx.fillRect(-16, -42, 32, 84);
+        ctx.strokeStyle = "#94a3b8";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-16, -42, 32, 84);
+
+        // Bright Red Active Lamp
+        ctx.beginPath();
+        ctx.arc(0, -22, 10, 0, Math.PI * 2);
+        ctx.fillStyle = "#ef4444";
+        ctx.shadowColor = "#ef4444";
+        ctx.shadowBlur = 18;
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        // Dimmed Yellow & Green
+        ctx.fillStyle = "#451a03";
+        ctx.beginPath(); ctx.arc(0, 0, 8, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#052e16";
+        ctx.beginPath(); ctx.arc(0, 22, 8, 0, Math.PI * 2); ctx.fill();
+      }
+      else if (ev.type === "pedestrian") {
+        // Crosswalk highlight zone
+        ctx.fillStyle = "rgba(250, 204, 21, 0.18)";
+        ctx.fillRect(-HALF_ROAD, -22, ROAD_WIDTH, 44);
+
+        const px = ev.orientation === "vertical" ? ev.pedestrianOffset : 0;
+        const py = ev.orientation === "horizontal" ? ev.pedestrianOffset : 0;
+
+        // Pedestrian figure
+        ctx.beginPath();
+        ctx.arc(px, py, 13, 0, Math.PI * 2);
+        ctx.fillStyle = "#facc15";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#0f172a";
+        ctx.stroke();
+      }
+      else if (ev.type === "road_hazard") {
+        // Construction Hazard Warning Zone + Orange Cones
+        ctx.fillStyle = "rgba(249, 115, 22, 0.25)";
+        ctx.beginPath();
+        ctx.arc(0, 0, 32, 0, Math.PI * 2);
+        ctx.fill();
+
+        const offsets = [[-14, -14], [14, -10], [0, 14]];
+        for (const [ox, oy] of offsets) {
+          ctx.beginPath();
+          ctx.arc(ox, oy, 9, 0, Math.PI * 2);
+          ctx.fillStyle = "#f97316";
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+      else if (ev.type === "ambulance") {
+        // Approaching Ambulance from opposite direction
+        const ax = -ev.dirX * (220 - ev.ambulanceProgress);
+        const ay = -ev.dirY * (220 - ev.ambulanceProgress);
+        const ambAngle = Math.atan2(-ev.dirY, -ev.dirX);
+
+        ctx.save();
+        ctx.translate(ax, ay);
+        ctx.rotate(ambAngle);
+
+        // Ambulance Body
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-26, -14, 52, 28);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(-6, -4, 12, 8);
+        ctx.fillRect(-2, -8, 4, 16);
+
+        // Flashing Siren Lightbar
+        const flash = Math.floor(performance.now() / 120) % 2 === 0;
+        ctx.fillStyle = flash ? "#ef4444" : "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(6, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+      else if (ev.type === "roadblock") {
+        // Full-width striped barricade across road
+        if (ev.orientation === "vertical") {
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(-HALF_ROAD + 4, -14, ROAD_WIDTH - 8, 28);
+          ctx.fillStyle = "#f8fafc";
+          for (let bx = -HALF_ROAD + 12; bx < HALF_ROAD - 16; bx += 26) {
+            ctx.fillRect(bx, -14, 12, 28);
+          }
+        } else {
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(-14, -HALF_ROAD + 4, 28, ROAD_WIDTH - 8);
+          ctx.fillStyle = "#f8fafc";
+          for (let by = -HALF_ROAD + 12; by < HALF_ROAD - 16; by += 26) {
+            ctx.fillRect(-14, by, 28, 12);
+          }
+        }
+      }
+
+      ctx.restore();
+    }
+
+    function drawPlayerCar() {
+      ctx.save();
+      ctx.translate(car.x, car.y);
+      ctx.rotate(car.angle);
+
+      // Soft Drop Shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.35)";
+      ctx.beginPath();
+      ctx.roundRect(-car.height / 2 + 3, -car.width / 2 + 4, car.height, car.width, 6);
+      ctx.fill();
+
+      // Car Chassis
+      ctx.fillStyle = "#38bdf8";
+      ctx.beginPath();
+      ctx.roundRect(-car.height / 2, -car.width / 2, car.height, car.width, 6);
+      ctx.fill();
+
+      // Windshield & Rear Window
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(4, -car.width / 2 + 3, 9, car.width - 6);
+      ctx.fillRect(-15, -car.width / 2 + 4, 6, car.width - 8);
+
+      // Headlights
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(car.height / 2 - 3, -car.width / 2 + 3, 3, 5);
+      ctx.fillRect(car.height / 2 - 3, car.width / 2 - 8, 3, 5);
+
+      // Brake Lights (Glow bright red when braking)
+      ctx.fillStyle = keys.down ? "#ff2a2a" : "#991b1b";
+      ctx.fillRect(-car.height / 2, -car.width / 2 + 3, 3, 5);
+      ctx.fillRect(-car.height / 2, car.width / 2 - 8, 3, 5);
+
+      ctx.restore();
+    }
+
+    function drawMinimap() {
+      const mw = miniCanvas.width;
+      const mh = miniCanvas.height;
+      const scale = mw / WORLD_SIZE;
+
+      miniCtx.fillStyle = "#0f172a";
+      miniCtx.fillRect(0, 0, mw, mh);
+
+      // Draw Roads on Minimap
+      miniCtx.strokeStyle = "#475569";
+      miniCtx.lineWidth = ROAD_WIDTH * scale;
+      for (const gx of GRID_LINES) {
+        miniCtx.beginPath();
+        miniCtx.moveTo(gx * scale, 300 * scale);
+        miniCtx.lineTo(gx * scale, 2100 * scale);
+        miniCtx.stroke();
+      }
+      for (const gy of GRID_LINES) {
+        miniCtx.beginPath();
+        miniCtx.moveTo(300 * scale, gy * scale);
+        miniCtx.lineTo(2100 * scale, gy * scale);
+        miniCtx.stroke();
+      }
+
+      // Draw Active Roadblock on Minimap so player can plan alternate route
+      if (activeEvent && activeEvent.type === "roadblock") {
+        miniCtx.fillStyle = "#ef4444";
+        miniCtx.beginPath();
+        miniCtx.arc(activeEvent.x * scale, activeEvent.y * scale, 5, 0, Math.PI * 2);
+        miniCtx.fill();
+      }
+
+      // Draw Remaining Packages
+      for (const pkg of packages) {
+        if (pkg.collected) continue;
+        miniCtx.fillStyle = "#f59e0b";
+        miniCtx.beginPath();
+        miniCtx.arc(pkg.x * scale, pkg.y * scale, 4.5, 0, Math.PI * 2);
+        miniCtx.fill();
+      }
+
+      // Draw Final Destination
+      miniCtx.fillStyle = packages.every(p => p.collected) ? "#22c55e" : "#64748b";
+      miniCtx.beginPath();
+      miniCtx.arc(destination.x * scale, destination.y * scale, 5.5, 0, Math.PI * 2);
+      miniCtx.fill();
+
+      // Draw Player Car Indicator
+      miniCtx.save();
+      miniCtx.translate(car.x * scale, car.y * scale);
+      miniCtx.rotate(car.angle);
+      miniCtx.fillStyle = "#38bdf8";
+      miniCtx.beginPath();
+      miniCtx.moveTo(6, 0);
+      miniCtx.lineTo(-4, -4);
+      miniCtx.lineTo(-4, 4);
+      miniCtx.closePath();
+      miniCtx.fill();
+      miniCtx.restore();
+    }
+
+    /**
+     * =========================================================================
+     * 9. MAIN ANIMATION LOOP & SESSION LIFECYCLE
+     * =========================================================================
+     */
+    function gameLoop(nowPerf) {
+      if (gameState !== "playing") return;
+
+      const dt = Math.min(0.05, (nowPerf - lastFramePerf) / 1000);
+      lastFramePerf = nowPerf;
+
+      update(dt, nowPerf);
+      if (gameState === "playing") {
+        render();
+        requestAnimationFrame(gameLoop);
+      }
+    }
+
+    function startSession() {
+      const idInput = document.getElementById("participantIdInput").value.trim();
+      participantId = idInput || "P01";
+
+      initSessionWorld();
+
+      document.getElementById("startScreen").classList.add("hidden");
+      document.getElementById("resultsScreen").classList.add("hidden");
+
+      gameState = "playing";
+      sessionStartPerf = performance.now();
+      lastFramePerf = sessionStartPerf;
+      scheduleNextEvent(sessionStartPerf);
+
+      requestAnimationFrame(gameLoop);
+    }
+
+    function endSession(nowPerf) {
+      // Finalize any event still active at the 3:00 mark
+      if (activeEvent) {
+        finalizeActiveEvent(nowPerf);
+      }
+
+      gameState = "ended";
+      renderResultsScreen();
+      document.getElementById("resultsScreen").classList.remove("hidden");
+    }
+
+    function renderResultsScreen() {
+      const total = trialRecords.length;
+      const appropriate = trialRecords.filter(t => t.outcome === "appropriate").length;
+      const missed = trialRecords.filter(t => t.outcome === "missed").length;
+      const inappropriateOrPremature = trialRecords.filter(
+        t => t.outcome === "inappropriate" || t.outcome === "premature"
+      ).length;
+
+      document.getElementById("sessionMetaText").textContent =
+        `Participant: ${participantId} | Session Duration: 180.0s | Packages Collected: ${packages.filter(p => p.collected).length}/3`;
+
+      document.getElementById("resTotalEvents").textContent = total;
+      document.getElementById("resAppropriate").textContent = appropriate;
+      document.getElementById("resMissed").textContent = missed;
+      document.getElementById("resInappropriate").textContent = inappropriateOrPremature;
+
+      // Valid RTs: non-null, >= 100ms, non-false-start
+      const validRTs = trialRecords
+        .filter(t => t.rtMs !== null && !t.falseStart && t.rtMs >= PREMATURE_RT_THRESHOLD_MS)
+        .map(t => t.rtMs);
+
+      const tbody = document.getElementById("pvtMetricsBody");
+      tbody.innerHTML = "";
+
+      for (const metric of CUSTOM_PVT_METRICS) {
+        const tr = document.createElement("tr");
+        const computedValue = metric.compute(trialRecords, validRTs);
+        tr.innerHTML = `
+          <td>${metric.id.replace("metric_", "")}</td>
+          <td><strong>${metric.label}</strong></td>
+          <td style="color:var(--text-muted);">${metric.description}</td>
+          <td class="metric-val">${computedValue}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 10. CSV EXPORT GENERATOR
+     * =========================================================================
+     */
+    function downloadCSV() {
+      const headers = [
+        "participant_id",
+        "event_id",
+        "event_type",
+        "onset_session_ms",
+        "reaction_time_ms",
+        "response_action",
+        "expected_action",
+        "outcome",
+        "appropriate",
+        "false_start"
+      ];
+
+      const rows = trialRecords.map(t => [
+        t.participantId,
+        t.eventId,
+        t.eventType,
+        t.onsetSessionMs,
+        t.rtMs !== null ? t.rtMs : "",
+        t.responseAction,
+        t.expectedAction,
+        t.outcome,
+        t.appropriate ? 1 : 0,
+        t.falseStart ? 1 : 0
+      ]);
+
+      const csvContent = [
+        headers.join(","),
+        ...rows.map(r => r.map(val => `"${String(val).replace(/"/g, '""')}"`).join(","))
+      ].join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, "-");
+      link.href = url;
+      link.download = `drive_decide_pvt_${participantId}_${timestamp}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    }
+
+    // Button Event Listeners
+    document.getElementById("startBtn").addEventListener("click", startSession);
+    document.getElementById("restartBtn").addEventListener("click", startSession);
+    document.getElementById("downloadCsvBtn").addEventListener("click", downloadCSV);
+
+    // Draw initial background preview behind start modal
+    initSessionWorld();
+    render();
+  </script>
+</body>
+</html>
