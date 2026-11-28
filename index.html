@@ -228,7 +228,7 @@
       opacity: 1;
     }
 
-    /* Bottom-Left Speed & Compact Controls */
+    /* Bottom-Left Speed & Simple 4-Way Controls */
     #bottomHud {
       bottom: 16px;
       left: 16px;
@@ -473,7 +473,7 @@
 <body>
 
   <!-- Center 2D Top-Down Driving Canvas -->
-  <canvas id="gameCanvas"></canvas>
+  <canvas id="gameCanvas" tabindex="0"></canvas>
 
   <!-- Top-Left Minimap -->
   <div id="minimapContainer" class="hud-panel">
@@ -569,7 +569,7 @@
       </div>
 
       <div class="actions-row" style="justify-content: flex-start;">
-        <button id="startBtn" class="btn-primary">Start 3-Minute Session (180s)</button>
+        <button id="startBtn" class="btn-primary" type="button">Start 3-Minute Session (180s)</button>
       </div>
     </div>
   </div>
@@ -625,8 +625,8 @@
       </table>
 
       <div class="actions-row">
-        <button id="restartBtn" class="btn-secondary">Play Again</button>
-        <button id="downloadCsvBtn" class="btn-primary">Download Raw PVT Data (.CSV)</button>
+        <button id="restartBtn" class="btn-secondary" type="button">Play Again</button>
+        <button id="downloadCsvBtn" class="btn-primary" type="button">Download Raw PVT Data (.CSV)</button>
       </div>
     </div>
   </div>
@@ -736,7 +736,7 @@
 
     /**
      * =========================================================================
-     * 2. CANVAS & CITY MAP CONFIGURATION
+     * 2. CANVAS & CROSS-BROWSER ROUNDED RECT HELPER
      * =========================================================================
      */
     const GRID_LINES = [320, 960, 1600, 2240];
@@ -748,6 +748,22 @@
     const ctx = canvas.getContext("2d");
     const miniCanvas = document.getElementById("minimapCanvas");
     const miniCtx = miniCanvas.getContext("2d");
+
+    // Cross-browser rounded rectangle helper (prevents Safari/older browser crashes)
+    function fillRoundedRect(context, x, y, width, height, radius) {
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.lineTo(x + width - radius, y);
+      context.quadraticCurveTo(x + width, y, x + width, y + radius);
+      context.lineTo(x + width, y + height - radius);
+      context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      context.lineTo(x + radius, y + height);
+      context.quadraticCurveTo(x, y + height, x, y + height - radius);
+      context.lineTo(x, y + radius);
+      context.quadraticCurveTo(x, y, x + radius, y);
+      context.closePath();
+      context.fill();
+    }
 
     function resizeCanvas() {
       canvas.width = window.innerWidth;
@@ -774,7 +790,6 @@
       space: false
     };
 
-    // Direct 4-way car state (press Up/Down/Left/Right to drive directly in that direction)
     const car = {
       x: 320,
       y: 1600,
@@ -783,9 +798,9 @@
       vy: 0,
       speed: 0,
       maxSpeed: 310,
-      accel: 1400,
+      accel: 1500,
       friction: 1100,
-      brakeDecel: 2200,
+      brakeDecel: 2400,
       width: 26,
       height: 46
     };
@@ -819,10 +834,12 @@
       if (code === "ArrowRight") { keys.right = true; if (gameState === "playing") e.preventDefault(); }
 
       if (code === "Space") {
-        if (gameState === "playing") e.preventDefault();
-        if (!e.repeat && gameState === "playing") {
-          keys.space = true;
-          handlePvtSpacebarPress(performance.now());
+        if (gameState === "playing") {
+          e.preventDefault();
+          if (!e.repeat) {
+            keys.space = true;
+            handlePvtSpacebarPress(performance.now());
+          }
         }
       }
     });
@@ -1148,7 +1165,7 @@
 
     /**
      * =========================================================================
-     * 8. MAIN GAME UPDATE LOOP (SIMPLE DIRECT 4-WAY MOVEMENT)
+     * 8. MAIN GAME UPDATE LOOP
      * =========================================================================
      */
     function update(dt, nowPerf) {
@@ -1173,7 +1190,6 @@
         checkPvtTimeout(nowPerf);
       }
 
-      // Direct 4-way input vector: Left/Right moves horizontally, Up/Down moves vertically
       let inputX = 0;
       let inputY = 0;
       if (!keys.space) {
@@ -1184,24 +1200,20 @@
       }
 
       if (inputX !== 0 || inputY !== 0) {
-        // Normalize diagonal input so diagonal speed equals cardinal speed
         const mag = Math.hypot(inputX, inputY);
         const targetVx = (inputX / mag) * car.maxSpeed;
         const targetVy = (inputY / mag) * car.maxSpeed;
 
-        // Responsive acceleration toward chosen direction
-        const blend = Math.min(1, 12 * dt);
+        const blend = Math.min(1, 14 * dt);
         car.vx += (targetVx - car.vx) * blend;
         car.vy += (targetVy - car.vy) * blend;
 
-        // Smoothly orient car sprite to face direction of travel
         const targetAngle = Math.atan2(inputY, inputX);
         let diff = targetAngle - car.angle;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
-        car.angle += diff * Math.min(1, 16 * dt);
+        car.angle += diff * Math.min(1, 18 * dt);
       } else {
-        // Come to a crisp, smooth stop when keys are released or Spacebar is pressed
         const decel = keys.space ? car.brakeDecel : car.friction;
         const currentSpeed = Math.hypot(car.vx, car.vy);
         if (currentSpeed <= decel * dt) {
@@ -1219,7 +1231,6 @@
       const nextX = car.x + car.vx * dt;
       const nextY = car.y + car.vy * dt;
 
-      // Slide smoothly along road curbs without getting stuck on corners
       if (isPointOnRoad(nextX, nextY)) {
         car.x = nextX;
         car.y = nextY;
@@ -1238,7 +1249,6 @@
 
       document.getElementById("speedDisplay").textContent = Math.round(car.speed * 0.25);
 
-      // Endless Package Collection & Respawn
       for (const pkg of packages) {
         if (Math.hypot(car.x - pkg.x, car.y - pkg.y) < 46) {
           packagesCollected++;
@@ -1258,7 +1268,7 @@
 
     /**
      * =========================================================================
-     * 9. RENDERING (2D MAP, PACKAGES, DRIVING EVENTS, CAR & MINIMAP)
+     * 9. RENDERING
      * =========================================================================
      */
     function render() {
@@ -1443,20 +1453,25 @@
       ctx.translate(car.x, car.y);
       ctx.rotate(car.angle);
 
-      ctx.fillStyle = "rgba(0, 0, 0, 0.4)";
-      ctx.beginPath();
-      ctx.roundRect(-car.height / 2 + 4, -car.width / 2 + 5, car.height, car.width, 7);
-      ctx.fill();
+      // Drop shadow
+      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+      fillRoundedRect(ctx, -car.height / 2 + 4, -car.width / 2 + 5, car.height, car.width, 7);
 
+      // Car body
       ctx.fillStyle = "#38bdf8";
-      ctx.beginPath();
-      ctx.roundRect(-car.height / 2, -car.width / 2, car.height, car.width, 7);
-      ctx.fill();
+      fillRoundedRect(ctx, -car.height / 2, -car.width / 2, car.height, car.width, 7);
 
+      // Windshield & rear window
       ctx.fillStyle = "#0f172a";
       ctx.fillRect(4, -car.width / 2 + 3, 10, car.width - 6);
       ctx.fillRect(-16, -car.width / 2 + 4, 6, car.width - 8);
 
+      // Headlights
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(car.height / 2 - 3, -car.width / 2 + 3, 3, 5);
+      ctx.fillRect(car.height / 2 - 3, car.width / 2 - 8, 3, 5);
+
+      // Brake lights
       ctx.fillStyle = keys.space ? "#ff2a2a" : "#7f1d1d";
       ctx.fillRect(-car.height / 2, -car.width / 2 + 3, 3, 5);
       ctx.fillRect(-car.height / 2, car.width / 2 - 8, 3, 5);
@@ -1526,6 +1541,11 @@
     function startSession() {
       participantId = document.getElementById("participantIdInput").value.trim() || "P01";
 
+      // Reset keys & focus directly onto the game canvas
+      keys.up = keys.down = keys.left = keys.right = keys.space = false;
+      if (document.activeElement) document.activeElement.blur();
+      canvas.focus();
+
       car.x = 320;
       car.y = 1600;
       car.angle = -Math.PI / 2;
@@ -1561,6 +1581,7 @@
       scheduleNextDrivingEvent(sessionStartPerf);
       scheduleNextPvtStimulus(sessionStartPerf);
 
+      render();
       requestAnimationFrame(gameLoop);
     }
 
