@@ -1,20 +1,38 @@
-# Drive & Decide PVT — Revised Prototype
+# Drive & Decide PVT
 
-## Run locally
-Open `index.html` in a desktop browser, or open the folder in VS Code and use the Live Server extension.
+A 3-minute (180-second) top-down 2D driving vigilance game built with vanilla HTML, CSS, and JavaScript for Human-Computer Interaction (HCI) research.
+
+## Overview
+Participants navigate a city grid for a continuous **3-minute (180,000 ms)** session, collecting as many packages as possible while responding to unexpected road situations and a primary Psychomotor Vigilance Test (PVT) visual probe.
 
 ## Controls
-- Arrow keys or WASD: accelerate and steer.
-- Down arrow / S / Space: brake.
+- **Accelerate / Move Forward:** `Up Arrow`
+- **Slow Down / Reverse:** `Down Arrow`
+- **Steer Left / Right:** `Left Arrow` / `Right Arrow`
+- **Brake / Stop Car & Respond to Green Circle:** `Spacebar`
 
-## Gameplay
-Collect three packages in any order. The destination unlocks after all three packages are collected. Random road events occur during the session. The timer runs for the full three minutes even if delivery is completed early.
+## Gameplay & Dual-Task Mechanics
+1. **Endless Package Collection:** Three yellow packages appear at randomized road locations on the top-left minimap. Driving over a package collects it and immediately spawns a new package elsewhere on the map.
+2. **Unexpected Driving Events:** Five road scenarios appear dynamically at random intervals with a brief situation notice (without revealing key hints):
+   - **Red Traffic Light:** Stop before the intersection.
+   - **Pedestrian Crossing:** Slow down or stop until clear.
+   - **Road Hazard:** Steer around the obstacle cones.
+   - **Ambulance Approaching:** Move aside to let it pass.
+   - **Roadblock:** Steer away and take an alternate route.
+3. **Primary PVT Vigilance Stimulus:** A green circle illuminates at the top-center of the screen after randomized, unpredictable intervals (2.0s–6.0s) with no countdown warning. Participants press `Spacebar` as quickly as possible upon onset.
 
-## Data
-The results screen shows event-level reaction times and a summary. Use **Download raw data (CSV)** to export the event log.
+## PVT Metrics & Data Export
+At the end of the 180-second session, the results screen separates **Driving Gameplay Results** from **Primary PVT Results** and computes the seven standard PVT metrics from the green-circle trials:
+1. **1/RT:** Mean reciprocal reaction time in `1/s` (all valid trials, `RT >= 100 ms`)
+2. **1/RT500:** Mean reciprocal RT excluding lapses (`RT <= 500 ms`) in `1/s`
+3. **1/RT Variability:** Range between the 10th and 90th percentile of reciprocal RTs (`1/s`)
+4. **False RT:** False responses (`Spacebar` press without stimulus or `RT < 100 ms`) divided by valid stimuli (`%`)
+5. **Lapses:** Count and proportion of trials with `RT > 500 ms` (including missed timeouts)
+6. **Fastest 10%:** Mean reciprocal of the fastest 10% of valid RTs in `1/s`
+7. **Slowest 10%:** Mean reciprocal of the slowest 10% of valid RTs in `1/s`
 
-## Research limitation
-This is an adapted driving-vigilance task, not a standard button-press PVT. A response is only counted when the car is within the event response zone and the action matches the event type. The seven displayed metrics are provisional and must be checked against the exact seven metrics in the course lecture slides. False starts are marked “Not defined” because continuous driving inputs do not have the same meaning as false starts in a simple button-press PVT.
+Click **Download Raw PVT Data (.CSV)** on the results screen to export trial-by-trial timestamps (`onset`, `response`, `reaction_time_ms`, `reciprocal_rt_1_per_s`, and `trial_status`).
 
-## GitHub Pages
-Upload `index.html` and `README.md` to the root of your repository. Then open **Settings → Pages**, select **Deploy from a branch**, choose branch `main` and folder `/(root)`, and save.
+## Running Locally & GitHub Pages
+- **VS Code Live Server:** Open the project folder in VS Code, right-click `index.html`, and select **Open with Live Server**.
+- **GitHub Pages:** Upload `index.html` and `README.md` to the root of a public GitHub repository, then enable Pages under **Settings -> Pages -> Deploy from a branch (`main` / `/root`)**.
