@@ -104,6 +104,11 @@
       font-size: 22px;
       font-weight: 700;
       font-variant-numeric: tabular-nums;
+      transition: transform 0.12s ease;
+    }
+
+    #packageDisplay.pop {
+      transform: scale(1.28);
     }
 
     #timerDisplay { color: #38bdf8; }
@@ -242,16 +247,16 @@
       background: #1e293b;
       border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 18px;
-      max-width: 880px;
+      max-width: 900px;
       width: 100%;
       max-height: 92vh;
       overflow-y: auto;
-      padding: 26px 30px;
+      padding: 24px 28px;
       box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
     }
 
     .modal-card h1 {
-      font-size: 26px;
+      font-size: 25px;
       margin-bottom: 4px;
       color: #38bdf8;
     }
@@ -259,7 +264,7 @@
     .subtitle {
       color: #94a3b8;
       font-size: 14px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
     }
 
     .grid-2 {
@@ -352,19 +357,26 @@
     }
 
     .section-heading {
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: #38bdf8;
-      margin: 14px 0 8px;
+      margin: 12px 0 8px;
     }
 
     .summary-cards-4 {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 10px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
+    }
+
+    .summary-cards-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
     }
 
     .metric-card {
@@ -393,14 +405,14 @@
       width: 100%;
       border-collapse: collapse;
       font-size: 13px;
-      margin-bottom: 18px;
+      margin-bottom: 16px;
       background: #0f172a;
       border-radius: 10px;
       overflow: hidden;
     }
 
     .pvt-table th, .pvt-table td {
-      padding: 8px 12px;
+      padding: 7px 12px;
       text-align: left;
       border-bottom: 1px solid rgba(148, 163, 184, 0.14);
     }
@@ -542,7 +554,23 @@
         </div>
       </div>
 
-      <div class="section-heading">2. Seven Required PVT Metrics (Lecture Topic 06 Definitions)</div>
+      <div class="section-heading">2. Reaction Time Summary (Milliseconds)</div>
+      <div class="summary-cards-3">
+        <div class="metric-card">
+          <div class="lbl">Average Reaction Time</div>
+          <div class="val" id="resMeanRtMs" style="color:#38bdf8;">N/A</div>
+        </div>
+        <div class="metric-card">
+          <div class="lbl">Fastest Reaction Time</div>
+          <div class="val" id="resFastestRtMs" style="color:#22c55e;">N/A</div>
+        </div>
+        <div class="metric-card">
+          <div class="lbl">Slowest Reaction Time</div>
+          <div class="val" id="resSlowestRtMs" style="color:#f59e0b;">N/A</div>
+        </div>
+      </div>
+
+      <div class="section-heading">3. Seven Required PVT Metrics (Lecture Topic 06 Definitions)</div>
       <table class="pvt-table">
         <thead>
           <tr>
@@ -556,7 +584,7 @@
 
       <div class="actions-row">
         <button id="restartBtn" class="btn-secondary" type="button">Play Again</button>
-        <button id="downloadCsvBtn" class="btn-primary" type="button">Download Raw PVT & Package Data (.CSV)</button>
+        <button id="downloadCsvBtn" class="btn-primary" type="button">Download Recorded Session Data (.CSV)</button>
       </div>
     </div>
   </div>
@@ -578,6 +606,31 @@
       const ctx = canvas.getContext("2d");
       const miniCanvas = document.getElementById("minimapCanvas");
       const miniCtx = miniCanvas.getContext("2d");
+
+      let audioCtx = null;
+      function playPickupChime() {
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (AudioContextClass) audioCtx = new AudioContextClass();
+          }
+          if (!audioCtx) return;
+          if (audioCtx.state === "suspended") audioCtx.resume();
+
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(587.33, now);
+          osc.frequency.exponentialRampToValueAtTime(880, now + 0.09);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        } catch (err) {}
+      }
 
       function getPercentile(sortedValues, p) {
         if (!sortedValues.length) return null;
@@ -715,7 +768,9 @@
 
       const ACTIVE_PACKAGE_COUNT = 3;
       let packages = [];
+      let pickupBursts = [];
       let packagesCollected = 0;
+      let packageEventRecords = [];
 
       let pvtActiveTrial = null;
       let nextPvtStimulusPerf = 0;
@@ -911,6 +966,7 @@
 
       function initPackages() {
         packages = [];
+        pickupBursts = [];
         for (let i = 0; i < ACTIVE_PACKAGE_COUNT; i++) {
           const pos = generateRandomPackagePosition();
           packages.push({ id: i + 1, x: pos.x, y: pos.y });
@@ -1006,13 +1062,32 @@
 
         for (const pkg of packages) {
           if (Math.hypot(car.x - pkg.x, car.y - pkg.y) < 46) {
+            pickupBursts.push({ x: pkg.x, y: pkg.y, startPerf: nowPerf, durationMs: 360 });
+            playPickupChime();
+
             packagesCollected++;
-            document.getElementById("packageDisplay").textContent = packagesCollected;
+            packageEventRecords.push({
+              participantId,
+              packageNumber: packagesCollected,
+              collectedSessionMs: Math.round(nowPerf - sessionStartPerf),
+              worldX: Math.round(pkg.x),
+              worldY: Math.round(pkg.y)
+            });
+
+            const pkgEl = document.getElementById("packageDisplay");
+            pkgEl.textContent = packagesCollected;
+            pkgEl.classList.remove("pop");
+            void pkgEl.offsetWidth;
+            pkgEl.classList.add("pop");
+            setTimeout(() => pkgEl.classList.remove("pop"), 150);
+
             const newPos = generateRandomPackagePosition();
             pkg.x = newPos.x;
             pkg.y = newPos.y;
           }
         }
+
+        pickupBursts = pickupBursts.filter(b => nowPerf - b.startPerf < b.durationMs);
       }
 
       function worldToScreenX(wx, cx) { return cx + (wx - car.x); }
@@ -1027,6 +1102,7 @@
         ctx.fillRect(0, 0, w, h);
 
         drawMap(cx, cy);
+        drawPickupBursts(cx, cy);
         drawPackages(cx, cy);
         drawCarAtScreenCenter(cx, cy);
         drawMinimap();
@@ -1089,6 +1165,22 @@
             ctx.fillStyle = "#2f3c52";
             ctx.fillRect(worldToScreenX(gx - HALF_ROAD, cx), worldToScreenY(gy - HALF_ROAD, cy), ROAD_WIDTH, ROAD_WIDTH);
           }
+        }
+      }
+
+      function drawPickupBursts(cx, cy) {
+        const now = performance.now();
+        for (const b of pickupBursts) {
+          const progress = Math.min(1, (now - b.startPerf) / b.durationMs);
+          const radius = 18 + progress * 46;
+          const alpha = 0.85 * (1 - progress);
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(worldToScreenX(b.x, cx), worldToScreenY(b.y, cy), radius, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(250, 204, 21, ${alpha.toFixed(3)})`;
+          ctx.lineWidth = 4 * (1 - progress * 0.5);
+          ctx.stroke();
+          ctx.restore();
         }
       }
 
@@ -1211,6 +1303,7 @@
         car.speed = 0;
 
         packagesCollected = 0;
+        packageEventRecords = [];
         pvtActiveTrial = null;
         pvtStimulusCounter = 0;
         pvtStimulusRecords = [];
@@ -1256,6 +1349,22 @@
         document.getElementById("resPvtLapses").textContent = lapseTrials.length;
         document.getElementById("resPvtFalseStarts").textContent = falseStartCount;
 
+        // Raw Reaction Time Summary (ms): Average, Fastest, Slowest
+        if (validStimuli.length > 0) {
+          const rts = validStimuli.map(t => t.rtMs);
+          const meanRt = rts.reduce((sum, val) => sum + val, 0) / rts.length;
+          const fastestRt = Math.min(...rts);
+          const slowestRt = Math.max(...rts);
+
+          document.getElementById("resMeanRtMs").textContent = `${meanRt.toFixed(1)} ms`;
+          document.getElementById("resFastestRtMs").textContent = `${fastestRt} ms`;
+          document.getElementById("resSlowestRtMs").textContent = `${slowestRt} ms`;
+        } else {
+          document.getElementById("resMeanRtMs").textContent = "N/A";
+          document.getElementById("resFastestRtMs").textContent = "N/A";
+          document.getElementById("resSlowestRtMs").textContent = "N/A";
+        }
+
         const tbody = document.getElementById("pvtMetricsBody");
         tbody.innerHTML = "";
         for (const metric of PVT_SEVEN_METRICS) {
@@ -1269,29 +1378,78 @@
         }
       }
 
-      function downloadPvtCSV() {
+      function downloadSessionCSV() {
+        const validStimuli = pvtStimulusRecords.filter(t => t.status === "valid" || t.status === "lapse");
+        const rts = validStimuli.map(t => t.rtMs);
+        const meanRtSummary = rts.length ? (rts.reduce((a, b) => a + b, 0) / rts.length).toFixed(1) : "";
+        const fastestRtSummary = rts.length ? Math.min(...rts) : "";
+        const slowestRtSummary = rts.length ? Math.max(...rts) : "";
+
         const headers = [
-          "participant_id", "record_type", "stimulus_number", "stimulus_onset_ms",
-          "response_timestamp_ms", "reaction_time_ms", "reciprocal_rt_1_per_s",
-          "trial_status", "packages_collected_total"
+          "participant_id",
+          "event_type",
+          "event_number",
+          "stimulus_onset_ms",
+          "event_timestamp_ms",
+          "reaction_time_ms",
+          "reciprocal_rt_1_per_s",
+          "trial_status",
+          "packages_collected_total",
+          "session_mean_rt_ms",
+          "session_fastest_rt_ms",
+          "session_slowest_rt_ms"
         ];
+
         const combinedLogs = [
           ...pvtStimulusRecords.map(t => ({
             sortTime: t.onsetSessionMs,
             row: [
-              t.participantId, "stimulus", t.stimulusNumber, t.onsetSessionMs,
+              t.participantId,
+              "pvt_stimulus",
+              t.stimulusNumber,
+              t.onsetSessionMs,
               t.responseSessionMs !== null ? t.responseSessionMs : "",
               t.rtMs !== null ? t.rtMs : "",
               t.reciprocalRt !== null ? t.reciprocalRt : "",
-              t.status, packagesCollected
+              t.status,
+              packagesCollected,
+              meanRtSummary,
+              fastestRtSummary,
+              slowestRtSummary
             ]
           })),
           ...pvtFalseStartRecords.map(f => ({
             sortTime: f.responseSessionMs,
             row: [
-              f.participantId, "false_start", f.stimulusNumber !== null ? f.stimulusNumber : "",
-              f.onsetSessionMs, f.responseSessionMs, f.rtMs, "", f.status,
-              packagesCollected
+              f.participantId,
+              "pvt_false_start",
+              f.stimulusNumber !== null ? f.stimulusNumber : "",
+              f.onsetSessionMs,
+              f.responseSessionMs,
+              f.rtMs,
+              "",
+              f.status,
+              packagesCollected,
+              meanRtSummary,
+              fastestRtSummary,
+              slowestRtSummary
+            ]
+          })),
+          ...packageEventRecords.map(p => ({
+            sortTime: p.collectedSessionMs,
+            row: [
+              p.participantId,
+              "package_collected",
+              p.packageNumber,
+              "",
+              p.collectedSessionMs,
+              "",
+              "",
+              `collected_at_${p.worldX}_${p.worldY}`,
+              packagesCollected,
+              meanRtSummary,
+              fastestRtSummary,
+              slowestRtSummary
             ]
           }))
         ].sort((a, b) => a.sortTime - b.sortTime);
@@ -1315,7 +1473,7 @@
 
       document.getElementById("startBtn").addEventListener("click", startSession);
       document.getElementById("restartBtn").addEventListener("click", startSession);
-      document.getElementById("downloadCsvBtn").addEventListener("click", downloadPvtCSV);
+      document.getElementById("downloadCsvBtn").addEventListener("click", downloadSessionCSV);
 
       initPackages();
       render();
