@@ -232,7 +232,7 @@
       opacity: 1;
     }
 
-    /* Bottom-Left Speed & Simple 4-Way Controls */
+    /* Bottom-Left Speed & Separated Controls */
     #bottomHud {
       bottom: 16px;
       left: 16px;
@@ -279,7 +279,7 @@
       background: #1e293b;
       border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 18px;
-      max-width: 900px;
+      max-width: 920px;
       width: 100%;
       max-height: 92vh;
       overflow-y: auto;
@@ -370,10 +370,10 @@
       background: linear-gradient(135deg, #0284c7, #38bdf8);
       color: #0f172a;
       font-weight: 700;
-      font-size: 15px;
+      font-size: 14px;
       border: none;
       border-radius: 10px;
-      padding: 12px 24px;
+      padding: 11px 20px;
       cursor: pointer;
     }
 
@@ -386,7 +386,7 @@
       font-size: 14px;
       border: 1px solid #475569;
       border-radius: 10px;
-      padding: 12px 20px;
+      padding: 11px 18px;
       cursor: pointer;
     }
 
@@ -462,7 +462,8 @@
 
     .actions-row {
       display: flex;
-      gap: 12px;
+      gap: 10px;
+      flex-wrap: wrap;
       justify-content: flex-end;
     }
 
@@ -515,13 +516,13 @@
     <div id="eventNoticeBox">Clear road ahead.</div>
   </div>
 
-  <!-- Primary PVT Vigilance Stimulus Housing (Green Circle = Press Spacebar) -->
+  <!-- Primary PVT Vigilance Stimulus Housing (Green Circle = Press Spacebar ONLY) -->
   <div id="pvtBeaconContainer" aria-label="Vigilance Stimulus Indicator">
     <div id="pvtStimulusCircle"></div>
   </div>
   <div id="pvtFeedbackTag"></div>
 
-  <!-- Bottom-Left Speed & Simple 4-Way Controls -->
+  <!-- Bottom-Left Speed & Separated Controls -->
   <div id="bottomHud" class="hud-panel">
     <div>
       <span class="hud-label">Speed</span>
@@ -529,7 +530,7 @@
     </div>
     <div class="hud-divider"></div>
     <div>
-      <kbd>↑</kbd> Up &nbsp; <kbd>↓</kbd> Down &nbsp; <kbd>←</kbd> Left &nbsp; <kbd>→</kbd> Right &nbsp; <kbd>Space</kbd> Stop / Green Circle
+      <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Drive &nbsp; <kbd>B</kbd> Brake &nbsp; | &nbsp; <kbd>Space</kbd> Green Circle ONLY
     </div>
   </div>
 
@@ -541,16 +542,14 @@
 
       <div class="grid-2">
         <div class="info-box">
-          <h3>Simple 4-Way Driving Controls</h3>
+          <h3>Separated Controls (No Key Overlap)</h3>
           <table class="controls-table">
-            <tr><td><kbd>Up Arrow</kbd></td><td>Drive straight up</td></tr>
-            <tr><td><kbd>Down Arrow</kbd></td><td>Drive straight down</td></tr>
-            <tr><td><kbd>Left Arrow</kbd></td><td>Drive straight left</td></tr>
-            <tr><td><kbd>Right Arrow</kbd></td><td>Drive straight right</td></tr>
-            <tr><td><kbd>Spacebar</kbd></td><td>Stop car &amp; respond to green circle</td></tr>
+            <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></td><td>Drive directly Up, Down, Left, or Right (release to stop)</td></tr>
+            <tr><td><kbd>B</kbd></td><td>Quick emergency brake for the car</td></tr>
+            <tr><td><kbd>Spacebar</kbd></td><td><strong>PVT Response ONLY</strong> — press when green circle lights up</td></tr>
           </table>
           <ul style="margin-top: 8px;">
-            <li>Drive directly toward yellow packages shown on the <strong>top-left minimap</strong>. Each collected package spawns a new one elsewhere.</li>
+            <li>Drive toward yellow packages shown on the <strong>top-left minimap</strong>. Each collected package spawns a new one elsewhere.</li>
           </ul>
         </div>
 
@@ -603,7 +602,7 @@
       <div class="section-heading">2. Primary Vigilance Test (PVT) Counts</div>
       <div class="summary-cards">
         <div class="metric-card">
-          <div class="lbl">Total Valid Responses</div>
+          <div class="lbl">Valid Stimuli (RT ≥ 100ms)</div>
           <div class="val" id="resPvtValid" style="color:var(--accent-green);">0</div>
         </div>
         <div class="metric-card">
@@ -616,12 +615,12 @@
         </div>
       </div>
 
-      <div class="section-heading">3. Seven Required PVT Metrics (From Primary Green-Circle Task)</div>
+      <div class="section-heading">3. Seven Required PVT Metrics (Lecture Topic 06 Definitions)</div>
       <table class="pvt-table">
         <thead>
           <tr>
             <th>Metric</th>
-            <th>Formula / Operational Definition</th>
+            <th>Lecture Slide Formula / Definition</th>
             <th>Value</th>
           </tr>
         </thead>
@@ -630,16 +629,22 @@
 
       <div class="actions-row">
         <button id="restartBtn" class="btn-secondary" type="button">Play Again</button>
+        <button id="downloadDrivingCsvBtn" class="btn-secondary" type="button">Download Driving Events (.CSV)</button>
         <button id="downloadCsvBtn" class="btn-primary" type="button">Download Raw PVT Data (.CSV)</button>
       </div>
     </div>
   </div>
 
   <script>
-    const SESSION_DURATION_MS = 180000;
-    const FALSE_START_MS = 100;
-    const LAPSE_THRESHOLD_MS = 500;
-    const PVT_RESPONSE_WINDOW_MS = 2500;
+    /**
+     * =========================================================================
+     * 1. CONFIGURABLE PVT THRESHOLDS & SEVEN METRIC FORMULAS (TOPIC 06 SLIDES)
+     * =========================================================================
+     */
+    const SESSION_DURATION_MS = 180000; // Exactly 3 minutes (180 seconds)
+    const FALSE_START_MS = 100;         // RT < 100 ms or Spacebar press without stimulus
+    const LAPSE_THRESHOLD_MS = 500;     // RT > 500 ms classified as a lapse
+    const PVT_RESPONSE_WINDOW_MS = 2500;// Max window before unresponded stimulus times out
 
     function getPercentile(sortedValues, p) {
       if (!sortedValues.length) return null;
@@ -654,8 +659,8 @@
     const PVT_SEVEN_METRICS = [
       {
         id: "m1_mean_recip_rt",
-        name: "1. Mean Reciprocal Reaction Time (1/RT)",
-        formulaNote: "Average of (1000 / RT_ms) in 1/seconds across all valid trials (RT ≥ 100 ms)",
+        name: "1. 1/RT (Mean Reciprocal RT)",
+        formulaNote: "Mean reciprocal reaction time in 1/seconds (average of 1/RT for all valid trials, RT ≥ 100 ms)",
         compute: (validTrials) => {
           if (!validTrials.length) return "N/A";
           const mean = validTrials.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / validTrials.length;
@@ -664,8 +669,8 @@
       },
       {
         id: "m2_mean_recip_rt_excl_lapses",
-        name: "2. Mean Reciprocal RT Excluding Lapses (1/RT500)",
-        formulaNote: "Average of (1000 / RT_ms) in 1/seconds for valid trials with RT ≤ 500 ms",
+        name: "2. 1/RT500 (Mean Reciprocal RT Excl. Lapses)",
+        formulaNote: "Mean reciprocal RT excluding lapses (RT ≤ 500 ms) in 1/seconds",
         compute: (validTrials) => {
           const nonLapse = validTrials.filter(t => t.rtMs <= LAPSE_THRESHOLD_MS);
           if (!nonLapse.length) return "N/A";
@@ -675,8 +680,8 @@
       },
       {
         id: "m3_recip_rt_variability",
-        name: "3. (1/RT) Variability",
-        formulaNote: "Range between 10th and 90th percentile of reciprocal RTs: P90(1/RT) − P10(1/RT) in 1/s",
+        name: "3. 1/RT Variability",
+        formulaNote: "Range between the 10th and 90th percentile of reciprocal RTs (in 1/seconds)",
         compute: (validTrials) => {
           if (!validTrials.length) return "N/A";
           const sortedRecips = validTrials.map(t => 1000 / t.rtMs).sort((a, b) => a - b);
@@ -688,7 +693,7 @@
       {
         id: "m4_false_rt",
         name: "4. False RT",
-        formulaNote: "Number of false responses ÷ number of valid stimuli (%)",
+        formulaNote: "Number of false responses (presses without a stimulus or RT < 100 ms) ÷ number of valid stimuli (%)",
         compute: (validTrials, falseStartCount) => {
           if (!validTrials.length) return "N/A";
           const pct = (falseStartCount / validTrials.length) * 100;
@@ -698,7 +703,7 @@
       {
         id: "m5_lapses",
         name: "5. Lapses",
-        formulaNote: "Count (and %) of responses with RT > 500 ms (including unresponded timeouts)",
+        formulaNote: "Number or proportion of responses with RT > 500 ms (including unresponded timeouts)",
         compute: (validTrials) => {
           const lapseCount = validTrials.filter(t => t.rtMs > LAPSE_THRESHOLD_MS || t.status === "lapse").length;
           const pct = validTrials.length ? ((lapseCount / validTrials.length) * 100).toFixed(1) : "0.0";
@@ -708,7 +713,7 @@
       {
         id: "m6_fastest_10",
         name: "6. Fastest 10%",
-        formulaNote: "Mean reciprocal of the fastest 10% of valid RTs in 1/seconds",
+        formulaNote: "Mean reciprocal of the fastest 10% of RTs in 1/seconds",
         compute: (validTrials) => {
           if (!validTrials.length) return "N/A";
           const sortedAsc = [...validTrials].sort((a, b) => a.rtMs - b.rtMs);
@@ -721,7 +726,7 @@
       {
         id: "m7_slowest_10",
         name: "7. Slowest 10%",
-        formulaNote: "Mean reciprocal of the slowest 10% of valid RTs in 1/seconds",
+        formulaNote: "Mean reciprocal of the slowest 10% of RTs in 1/seconds",
         compute: (validTrials) => {
           if (!validTrials.length) return "N/A";
           const sortedDesc = [...validTrials].sort((a, b) => b.rtMs - a.rtMs);
@@ -733,6 +738,11 @@
       }
     ];
 
+    /**
+     * =========================================================================
+     * 2. CANVAS & CROSS-BROWSER RENDERING SETUP
+     * =========================================================================
+     */
     const GRID_LINES = [320, 960, 1600, 2240];
     const WORLD_SIZE = 2560;
     const ROAD_WIDTH = 140;
@@ -765,17 +775,23 @@
     window.addEventListener("resize", resizeCanvas);
     resizeCanvas();
 
+    /**
+     * =========================================================================
+     * 3. GAME STATE, SEPARATED CONTROLS & TRIAL ARRAYS
+     * =========================================================================
+     */
     let gameState = "start";
     let participantId = "P01";
     let sessionStartPerf = 0;
     let lastFramePerf = 0;
 
+    // Separated keys: Arrow keys + KeyB control the car; Spacebar is PVT ONLY
     const keys = {
       up: false,
       down: false,
       left: false,
       right: false,
-      space: false
+      brake: false
     };
 
     const car = {
@@ -787,8 +803,8 @@
       speed: 0,
       maxSpeed: 310,
       accel: 1500,
-      friction: 1100,
-      brakeDecel: 2400,
+      friction: 1150,
+      brakeDecel: 2600,
       width: 26,
       height: 46
     };
@@ -797,17 +813,26 @@
     let packages = [];
     let packagesCollected = 0;
 
+    // Individual Driving Events Log (Separate from PVT)
     let activeDrivingEvent = null;
     let nextDrivingEventPerf = 0;
     let drivingEventsEncountered = 0;
     let drivingErrorsOrCollisions = 0;
+    let drivingEventRecords = [];
 
+    // Primary PVT Vigilance Logs (Stimulus trials + separate false starts)
     let pvtActiveTrial = null;
     let nextPvtStimulusPerf = 0;
-    let pvtTrialCounter = 0;
-    let pvtRecords = [];
+    let pvtStimulusCounter = 0;
+    let pvtStimulusRecords = []; // Only actual green-circle stimuli
+    let pvtFalseStartRecords = []; // Separate premature/false presses
     let feedbackTimeout = null;
 
+    /**
+     * =========================================================================
+     * 4. KEYBOARD INPUT HANDLERS (SEPARATED CAR vs. PVT SPACEBAR)
+     * =========================================================================
+     */
     window.addEventListener("keydown", (e) => {
       const code = e.code;
 
@@ -815,12 +840,13 @@
       if (code === "ArrowDown") { keys.down = true; if (gameState === "playing") e.preventDefault(); }
       if (code === "ArrowLeft") { keys.left = true; if (gameState === "playing") e.preventDefault(); }
       if (code === "ArrowRight") { keys.right = true; if (gameState === "playing") e.preventDefault(); }
+      if (code === "KeyB") { keys.brake = true; if (gameState === "playing") e.preventDefault(); }
 
+      // Spacebar is strictly reserved for the Primary PVT Vigilance Task
       if (code === "Space") {
         if (gameState === "playing") {
           e.preventDefault();
           if (!e.repeat) {
-            keys.space = true;
             handlePvtSpacebarPress(performance.now());
           }
         }
@@ -833,18 +859,23 @@
       if (code === "ArrowDown") keys.down = false;
       if (code === "ArrowLeft") keys.left = false;
       if (code === "ArrowRight") keys.right = false;
-      if (code === "Space") keys.space = false;
+      if (code === "KeyB") keys.brake = false;
     });
 
+    /**
+     * =========================================================================
+     * 5. PRIMARY VIGILANCE TEST (PVT) ENGINE
+     * =========================================================================
+     */
     function scheduleNextPvtStimulus(nowPerf) {
       const randomIsiMs = 2000 + Math.random() * 4000;
       nextPvtStimulusPerf = nowPerf + randomIsiMs;
     }
 
     function triggerPvtStimulus(nowPerf) {
-      pvtTrialCounter++;
+      pvtStimulusCounter++;
       pvtActiveTrial = {
-        trialNumber: pvtTrialCounter,
+        stimulusNumber: pvtStimulusCounter,
         participantId,
         onsetPerfMs: nowPerf,
         onsetSessionMs: Math.round(nowPerf - sessionStartPerf),
@@ -872,18 +903,17 @@
     }
 
     function handlePvtSpacebarPress(nowPerf) {
+      // 1. Press when no green circle is visible -> separate false start record
       if (!pvtActiveTrial) {
-        pvtTrialCounter++;
-        pvtRecords.push({
-          trialNumber: pvtTrialCounter,
+        pvtFalseStartRecords.push({
+          falseStartNumber: pvtFalseStartRecords.length + 1,
           participantId,
-          onsetPerfMs: null,
+          stimulusNumber: null,
           onsetSessionMs: "",
-          responsePerfMs: nowPerf,
           responseSessionMs: Math.round(nowPerf - sessionStartPerf),
-          rtMs: null,
-          reciprocalRt: null,
-          status: "false_start"
+          rtMs: "",
+          reciprocalRt: "",
+          status: "false_start_no_stimulus"
         });
         showPvtFeedback("FALSE START (No Green Circle)", "#f59e0b");
         return;
@@ -892,16 +922,32 @@
       if (pvtActiveTrial.responded) return;
 
       const rt = nowPerf - pvtActiveTrial.onsetPerfMs;
+
+      // 2. Anticipatory press (< 100 ms after onset) -> log false start separately
+      //    WITHOUT terminating the active stimulus trial so valid reaction can still register
+      if (rt < FALSE_START_MS) {
+        pvtFalseStartRecords.push({
+          falseStartNumber: pvtFalseStartRecords.length + 1,
+          participantId,
+          stimulusNumber: pvtActiveTrial.stimulusNumber,
+          onsetSessionMs: pvtActiveTrial.onsetSessionMs,
+          responseSessionMs: Math.round(nowPerf - sessionStartPerf),
+          rtMs: Math.round(rt),
+          reciprocalRt: "",
+          status: "false_start_lt_100ms"
+        });
+        showPvtFeedback(`FALSE START (${Math.round(rt)} ms < 100ms)`, "#f59e0b");
+        return;
+      }
+
+      // 3. Valid stimulus response (RT >= 100 ms)
       pvtActiveTrial.responded = true;
       pvtActiveTrial.responsePerfMs = nowPerf;
       pvtActiveTrial.responseSessionMs = Math.round(nowPerf - sessionStartPerf);
       pvtActiveTrial.rtMs = Math.round(rt);
-      pvtActiveTrial.reciprocalRt = rt > 0 ? Number((1000 / rt).toFixed(4)) : null;
+      pvtActiveTrial.reciprocalRt = Number((1000 / rt).toFixed(4));
 
-      if (rt < FALSE_START_MS) {
-        pvtActiveTrial.status = "false_start";
-        showPvtFeedback(`FALSE START (${pvtActiveTrial.rtMs} ms)`, "#f59e0b");
-      } else if (rt > LAPSE_THRESHOLD_MS) {
+      if (rt > LAPSE_THRESHOLD_MS) {
         pvtActiveTrial.status = "lapse";
         showPvtFeedback(`${pvtActiveTrial.rtMs} ms — LAPSE (>500ms)`, "#ef4444");
       } else {
@@ -909,7 +955,7 @@
         showPvtFeedback(`${pvtActiveTrial.rtMs} ms (${pvtActiveTrial.reciprocalRt.toFixed(2)} 1/s)`, "#22c55e");
       }
 
-      pvtRecords.push({ ...pvtActiveTrial });
+      pvtStimulusRecords.push({ ...pvtActiveTrial });
       pvtActiveTrial = null;
       hidePvtStimulus();
       scheduleNextPvtStimulus(nowPerf);
@@ -923,7 +969,7 @@
         pvtActiveTrial.reciprocalRt = Number((1000 / PVT_RESPONSE_WINDOW_MS).toFixed(4));
         pvtActiveTrial.status = "lapse";
 
-        pvtRecords.push({ ...pvtActiveTrial });
+        pvtStimulusRecords.push({ ...pvtActiveTrial });
         pvtActiveTrial = null;
         hidePvtStimulus();
         showPvtFeedback("MISSED STIMULUS — LAPSE", "#ef4444");
@@ -931,6 +977,11 @@
       }
     }
 
+    /**
+     * =========================================================================
+     * 6. ENDLESS PACKAGE SPAWNING & MAP GEOMETRY
+     * =========================================================================
+     */
     function isPointOnRoad(x, y) {
       if (x < 320 - HALF_ROAD || x > 2240 + HALF_ROAD || y < 320 - HALF_ROAD || y > 2240 + HALF_ROAD) {
         return false;
@@ -983,6 +1034,11 @@
       }
     }
 
+    /**
+     * =========================================================================
+     * 7. UNEXPECTED DRIVING EVENTS (INDIVIDUAL TRIAL LOGGING)
+     * =========================================================================
+     */
     const DRIVING_EVENT_TYPES = [
       "traffic_light",
       "pedestrian",
@@ -1035,6 +1091,7 @@
       document.getElementById("drivingEventCountDisplay").textContent = drivingEventsEncountered;
 
       activeDrivingEvent = {
+        eventNumber: drivingEventsEncountered,
         type,
         x: spawnX,
         y: spawnY,
@@ -1042,6 +1099,7 @@
         dirX,
         dirY,
         onsetPerf: nowPerf,
+        onsetSessionMs: Math.round(nowPerf - sessionStartPerf),
         durationMs: 5500,
         pedOffset: -HALF_ROAD,
         ambProgress: -360,
@@ -1062,6 +1120,18 @@
       badge.className = "status-badge active-event";
       box.textContent = EVENT_NOTIFICATIONS[type];
       box.className = "alert";
+    }
+
+    function finalizeDrivingEvent(ev, nowPerf, outcomeLabel) {
+      drivingEventRecords.push({
+        participantId,
+        eventNumber: ev.eventNumber,
+        eventType: ev.type,
+        onsetSessionMs: ev.onsetSessionMs,
+        endSessionMs: Math.round(nowPerf - sessionStartPerf),
+        durationMs: Math.round(nowPerf - ev.onsetPerf),
+        outcome: outcomeLabel
+      });
     }
 
     function evaluateDrivingEventResponse(dt, nowPerf) {
@@ -1117,10 +1187,17 @@
       }
 
       if (age >= ev.durationMs || (dist > 460 && age > 1800)) {
-        if (!ev.respondedAppropriately && !ev.penalized) {
+        let outcome = "appropriate";
+        if (ev.penalized) {
+          outcome = "collision_or_violation";
+        } else if (!ev.respondedAppropriately) {
           drivingErrorsOrCollisions++;
+          outcome = "unresponsive";
         }
+
+        finalizeDrivingEvent(ev, nowPerf, outcome);
         activeDrivingEvent = null;
+
         const badge = document.getElementById("roadStatusBadge");
         const box = document.getElementById("eventNoticeBox");
         badge.textContent = "NORMAL";
@@ -1131,6 +1208,11 @@
       }
     }
 
+    /**
+     * =========================================================================
+     * 8. MAIN GAME UPDATE LOOP
+     * =========================================================================
+     */
     function update(dt, nowPerf) {
       const elapsedMs = nowPerf - sessionStartPerf;
       const remainingMs = Math.max(0, SESSION_DURATION_MS - elapsedMs);
@@ -1143,7 +1225,7 @@
       timerEl.className = remainingMs <= 20000 ? "hud-value warning" : "hud-value";
 
       if (remainingMs <= 0) {
-        endSession();
+        endSession(nowPerf);
         return;
       }
 
@@ -1155,7 +1237,7 @@
 
       let inputX = 0;
       let inputY = 0;
-      if (!keys.space) {
+      if (!keys.brake) {
         if (keys.left) inputX -= 1;
         if (keys.right) inputX += 1;
         if (keys.up) inputY -= 1;
@@ -1177,7 +1259,7 @@
         while (diff < -Math.PI) diff += Math.PI * 2;
         car.angle += diff * Math.min(1, 18 * dt);
       } else {
-        const decel = keys.space ? car.brakeDecel : car.friction;
+        const decel = keys.brake ? car.brakeDecel : car.friction;
         const currentSpeed = Math.hypot(car.vx, car.vy);
         if (currentSpeed <= decel * dt) {
           car.vx = 0;
@@ -1229,6 +1311,11 @@
       }
     }
 
+    /**
+     * =========================================================================
+     * 9. RENDERING
+     * =========================================================================
+     */
     function render() {
       if (canvas.width !== window.innerWidth || canvas.height !== window.innerHeight) {
         resizeCanvas();
@@ -1429,7 +1516,7 @@
       ctx.fillRect(car.height / 2 - 3, -car.width / 2 + 3, 3, 5);
       ctx.fillRect(car.height / 2 - 3, car.width / 2 - 8, 3, 5);
 
-      ctx.fillStyle = keys.space ? "#ff2a2a" : "#7f1d1d";
+      ctx.fillStyle = keys.brake ? "#ff2a2a" : "#7f1d1d";
       ctx.fillRect(-car.height / 2, -car.width / 2 + 3, 3, 5);
       ctx.fillRect(-car.height / 2, car.width / 2 - 8, 3, 5);
 
@@ -1479,6 +1566,11 @@
       miniCtx.restore();
     }
 
+    /**
+     * =========================================================================
+     * 10. SESSION LIFECYCLE, RESULTS DISPLAY & DUAL CSV EXPORTS
+     * =========================================================================
+     */
     function gameLoop(nowPerf) {
       if (gameState !== "playing") return;
       const dt = Math.min(0.05, (nowPerf - lastFramePerf) / 1000);
@@ -1493,7 +1585,7 @@
     function startSession() {
       participantId = document.getElementById("participantIdInput").value.trim() || "P01";
 
-      keys.up = keys.down = keys.left = keys.right = keys.space = false;
+      keys.up = keys.down = keys.left = keys.right = keys.brake = false;
       if (document.activeElement) document.activeElement.blur();
       canvas.focus();
 
@@ -1507,11 +1599,13 @@
       packagesCollected = 0;
       drivingEventsEncountered = 0;
       drivingErrorsOrCollisions = 0;
+      drivingEventRecords = [];
       activeDrivingEvent = null;
 
       pvtActiveTrial = null;
-      pvtTrialCounter = 0;
-      pvtRecords = [];
+      pvtStimulusCounter = 0;
+      pvtStimulusRecords = [];
+      pvtFalseStartRecords = [];
       hidePvtStimulus();
 
       document.getElementById("packageDisplay").textContent = "0";
@@ -1536,31 +1630,41 @@
       requestAnimationFrame(gameLoop);
     }
 
-    function endSession() {
+    function endSession(nowPerf) {
+      // Preserve any unfinished PVT trial at 180.0s instead of discarding it
       if (pvtActiveTrial) {
+        pvtActiveTrial.status = "incomplete_end";
+        pvtStimulusRecords.push({ ...pvtActiveTrial });
         pvtActiveTrial = null;
         hidePvtStimulus();
       }
+      // Preserve any active driving event at 180.0s
+      if (activeDrivingEvent) {
+        finalizeDrivingEvent(activeDrivingEvent, nowPerf, "incomplete_end");
+        activeDrivingEvent = null;
+      }
+
       gameState = "ended";
       renderResultsScreen();
       document.getElementById("resultsScreen").classList.remove("hidden");
     }
 
     function renderResultsScreen() {
-      const validTrials = pvtRecords.filter(t => t.status === "valid" || t.status === "lapse");
-      const lapseTrials = pvtRecords.filter(t => t.status === "lapse");
-      const falseStartTrials = pvtRecords.filter(t => t.status === "false_start");
+      // Completed valid stimuli (RT >= 100 ms, includes lapses; excludes incomplete_end)
+      const validStimuli = pvtStimulusRecords.filter(t => t.status === "valid" || t.status === "lapse");
+      const lapseTrials = pvtStimulusRecords.filter(t => t.status === "lapse");
+      const falseStartCount = pvtFalseStartRecords.length;
 
       document.getElementById("sessionMetaText").textContent =
-        `Participant: ${participantId} | Session Duration: 180.0s`;
+        `Participant: ${participantId} | Session Duration: 180.0s | Total Stimuli Presented: ${pvtStimulusRecords.length}`;
 
       document.getElementById("resPackages").textContent = packagesCollected;
       document.getElementById("resDrivingEvents").textContent = drivingEventsEncountered;
       document.getElementById("resDrivingErrors").textContent = drivingErrorsOrCollisions;
 
-      document.getElementById("resPvtValid").textContent = validTrials.length;
+      document.getElementById("resPvtValid").textContent = validStimuli.length;
       document.getElementById("resPvtLapses").textContent = lapseTrials.length;
-      document.getElementById("resPvtFalseStarts").textContent = falseStartTrials.length;
+      document.getElementById("resPvtFalseStarts").textContent = falseStartCount;
 
       const tbody = document.getElementById("pvtMetricsBody");
       tbody.innerHTML = "";
@@ -1570,16 +1674,34 @@
         tr.innerHTML = `
           <td><strong>${metric.name}</strong></td>
           <td style="color:var(--text-muted);">${metric.formulaNote}</td>
-          <td class="metric-val">${metric.compute(validTrials, falseStartTrials.length)}</td>
+          <td class="metric-val">${metric.compute(validStimuli, falseStartCount)}</td>
         `;
         tbody.appendChild(tr);
       }
     }
 
-    function downloadCSV() {
+    function triggerCsvDownload(filename, headers, rows) {
+      const csvContent = [
+        headers.join(","),
+        ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))
+      ].join("\n");
+
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadPvtCSV() {
       const headers = [
         "participant_id",
-        "trial_number",
+        "record_type",
+        "stimulus_number",
         "stimulus_onset_ms",
         "response_timestamp_ms",
         "reaction_time_ms",
@@ -1590,38 +1712,80 @@
         "driving_errors_total"
       ];
 
-      const rows = pvtRecords.map(t => [
-        t.participantId,
-        t.trialNumber,
-        t.onsetSessionMs !== null ? t.onsetSessionMs : "",
-        t.responseSessionMs !== null ? t.responseSessionMs : "",
-        t.rtMs !== null ? t.rtMs : "",
-        t.reciprocalRt !== null ? t.reciprocalRt : "",
-        t.status,
-        packagesCollected,
-        drivingEventsEncountered,
-        drivingErrorsOrCollisions
+      const combinedLogs = [
+        ...pvtStimulusRecords.map(t => ({
+          sortTime: t.onsetSessionMs,
+          row: [
+            t.participantId,
+            "stimulus",
+            t.stimulusNumber,
+            t.onsetSessionMs,
+            t.responseSessionMs !== null ? t.responseSessionMs : "",
+            t.rtMs !== null ? t.rtMs : "",
+            t.reciprocalRt !== null ? t.reciprocalRt : "",
+            t.status,
+            packagesCollected,
+            drivingEventsEncountered,
+            drivingErrorsOrCollisions
+          ]
+        })),
+        ...pvtFalseStartRecords.map(f => ({
+          sortTime: f.responseSessionMs,
+          row: [
+            f.participantId,
+            "false_start",
+            f.stimulusNumber !== null ? f.stimulusNumber : "",
+            f.onsetSessionMs,
+            f.responseSessionMs,
+            f.rtMs,
+            "",
+            f.status,
+            packagesCollected,
+            drivingEventsEncountered,
+            drivingErrorsOrCollisions
+          ]
+        }))
+      ].sort((a, b) => a.sortTime - b.sortTime);
+
+      triggerCsvDownload(
+        `drive_decide_pvt_${participantId}_${new Date().toISOString().slice(0, 10)}.csv`,
+        headers,
+        combinedLogs.map(item => item.row)
+      );
+    }
+
+    function downloadDrivingCSV() {
+      const headers = [
+        "participant_id",
+        "event_number",
+        "event_type",
+        "onset_timestamp_ms",
+        "end_timestamp_ms",
+        "duration_ms",
+        "outcome"
+      ];
+
+      const rows = drivingEventRecords.map(ev => [
+        ev.participantId,
+        ev.eventNumber,
+        ev.eventType,
+        ev.onsetSessionMs,
+        ev.endSessionMs,
+        ev.durationMs,
+        ev.outcome
       ]);
 
-      const csvContent = [
-        headers.join(","),
-        ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))
-      ].join("\n");
-
-      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `drive_decide_pvt_${participantId}_${new Date().toISOString().slice(0, 10)}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      triggerCsvDownload(
+        `drive_decide_events_${participantId}_${new Date().toISOString().slice(0, 10)}.csv`,
+        headers,
+        rows
+      );
     }
 
     document.getElementById("startBtn").addEventListener("click", startSession);
     document.getElementById("restartBtn").addEventListener("click", startSession);
-    document.getElementById("downloadCsvBtn").addEventListener("click", downloadCSV);
+    document.getElementById("downloadCsvBtn").addEventListener("click", downloadPvtCSV);
+    document.getElementById("downloadDrivingCsvBtn").addEventListener("click", downloadDrivingCSV);
 
     initPackages();
     render();
