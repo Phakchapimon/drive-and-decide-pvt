@@ -5,19 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Drive & Decide PVT — 3-Minute Driving Vigilance Game</title>
   <style>
-    :root {
-      --bg-dark: #0b1120;
-      --panel-bg: rgba(15, 23, 42, 0.88);
-      --panel-border: rgba(148, 163, 184, 0.25);
-      --text-main: #f8fafc;
-      --text-muted: #94a3b8;
-      --accent-blue: #38bdf8;
-      --accent-green: #22c55e;
-      --accent-amber: #f59e0b;
-      --accent-red: #ef4444;
-      --accent-purple: #a855f7;
-    }
-
     * {
       box-sizing: border-box;
       margin: 0;
@@ -29,32 +16,32 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: var(--bg-dark);
-      color: var(--text-main);
+      background: #0b1120;
+      color: #f8fafc;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
     }
 
     #gameCanvas {
       position: fixed;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
       display: block;
       z-index: 1;
     }
 
     .hud-panel {
       position: fixed;
-      background: var(--panel-bg);
+      background: rgba(15, 23, 42, 0.88);
       backdrop-filter: blur(12px);
-      border: 1px solid var(--panel-border);
+      border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 14px;
       padding: 12px 16px;
       box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
       z-index: 10;
     }
 
-    /* Top-Left Minimap */
     #minimapContainer {
       top: 16px;
       left: 16px;
@@ -75,7 +62,7 @@
       display: flex;
       gap: 12px;
       font-size: 11px;
-      color: var(--text-muted);
+      color: #94a3b8;
     }
 
     .legend-dot {
@@ -86,7 +73,6 @@
       margin-right: 4px;
     }
 
-    /* Top-Center Timer & Counters */
     #topHud {
       top: 16px;
       left: 50%;
@@ -107,7 +93,7 @@
       font-size: 10px;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: var(--text-muted);
+      color: #94a3b8;
       margin-bottom: 2px;
     }
 
@@ -117,16 +103,15 @@
       font-variant-numeric: tabular-nums;
     }
 
-    #timerDisplay { color: var(--accent-blue); }
-    #timerDisplay.warning { color: var(--accent-amber); }
+    #timerDisplay { color: #38bdf8; }
+    #timerDisplay.warning { color: #f59e0b; }
 
     .hud-divider {
       width: 1px;
       height: 32px;
-      background: var(--panel-border);
+      background: rgba(148, 163, 184, 0.25);
     }
 
-    /* Top-Right Driving Event Notification Area */
     #eventHud {
       top: 16px;
       right: 16px;
@@ -146,7 +131,7 @@
       padding: 3px 9px;
       border-radius: 999px;
       background: rgba(56, 189, 248, 0.16);
-      color: var(--accent-blue);
+      color: #38bdf8;
       border: 1px solid rgba(56, 189, 248, 0.35);
     }
 
@@ -159,22 +144,21 @@
     #eventNoticeBox {
       font-size: 13px;
       font-weight: 700;
-      color: var(--text-main);
+      color: #f8fafc;
       padding: 10px 12px;
       border-radius: 8px;
       background: rgba(255, 255, 255, 0.06);
       min-height: 40px;
       display: flex;
       align-items: center;
-      border-left: 3px solid var(--accent-blue);
+      border-left: 3px solid #38bdf8;
     }
 
     #eventNoticeBox.alert {
       background: rgba(245, 158, 11, 0.18);
-      border-left-color: var(--accent-amber);
+      border-left-color: #f59e0b;
     }
 
-    /* Dedicated Primary PVT Vigilance Stimulus Housing */
     #pvtBeaconContainer {
       position: fixed;
       top: 96px;
@@ -220,18 +204,15 @@
       border-radius: 999px;
       background: rgba(15, 23, 42, 0.92);
       border: 1px solid rgba(148, 163, 184, 0.25);
-      color: var(--text-main);
+      color: #f8fafc;
       z-index: 15;
       opacity: 0;
       transition: opacity 0.15s ease;
       pointer-events: none;
     }
 
-    #pvtFeedbackTag.show {
-      opacity: 1;
-    }
+    #pvtFeedbackTag.show { opacity: 1; }
 
-    /* Bottom-Left Speed & Separated Controls */
     #bottomHud {
       bottom: 16px;
       left: 16px;
@@ -239,13 +220,13 @@
       align-items: center;
       gap: 14px;
       font-size: 12px;
-      color: var(--text-muted);
+      color: #94a3b8;
     }
 
     .speed-readout {
       font-size: 18px;
       font-weight: 700;
-      color: var(--text-main);
+      color: #f8fafc;
       font-variant-numeric: tabular-nums;
     }
 
@@ -259,7 +240,6 @@
       font-family: inherit;
     }
 
-    /* Modal Screens */
     .overlay-screen {
       position: fixed;
       inset: 0;
@@ -289,11 +269,11 @@
     .modal-card h1 {
       font-size: 26px;
       margin-bottom: 4px;
-      color: var(--accent-blue);
+      color: #38bdf8;
     }
 
     .subtitle {
-      color: var(--text-muted);
+      color: #94a3b8;
       font-size: 14px;
       margin-bottom: 16px;
     }
@@ -321,7 +301,7 @@
     .info-box ul {
       padding-left: 18px;
       font-size: 13px;
-      color: var(--text-muted);
+      color: #94a3b8;
       line-height: 1.52;
     }
 
@@ -376,8 +356,6 @@
       cursor: pointer;
     }
 
-    .btn-primary:hover { opacity: 0.94; }
-
     .btn-secondary {
       background: #334155;
       color: #f8fafc;
@@ -389,15 +367,12 @@
       cursor: pointer;
     }
 
-    .btn-secondary:hover { background: #475569; }
-
-    /* End Results Layout */
     .section-heading {
       font-size: 14px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
-      color: var(--accent-blue);
+      color: #38bdf8;
       margin: 14px 0 8px;
     }
 
@@ -419,14 +394,14 @@
     .metric-card .val {
       font-size: 20px;
       font-weight: 700;
-      color: var(--text-main);
+      color: #f8fafc;
       margin-top: 3px;
       font-variant-numeric: tabular-nums;
     }
 
     .metric-card .lbl {
       font-size: 11px;
-      color: var(--text-muted);
+      color: #94a3b8;
       text-transform: uppercase;
     }
 
@@ -448,14 +423,14 @@
 
     .pvt-table th {
       background: rgba(30, 41, 59, 0.95);
-      color: var(--text-muted);
+      color: #94a3b8;
       font-weight: 600;
       font-size: 12px;
     }
 
     .pvt-table td.metric-val {
       font-weight: 700;
-      color: var(--accent-green);
+      color: #22c55e;
       font-variant-numeric: tabular-nums;
     }
 
@@ -465,21 +440,12 @@
       flex-wrap: wrap;
       justify-content: flex-end;
     }
-
-    @media (max-width: 780px) {
-      .grid-2 { grid-template-columns: 1fr; }
-      #topHud { gap: 12px; padding: 10px 14px; }
-      .hud-value { font-size: 18px; }
-      #eventHud { width: 220px; }
-    }
   </style>
 </head>
 <body>
 
-  <!-- Center 2D Top-Down Driving Canvas -->
   <canvas id="gameCanvas" tabindex="0"></canvas>
 
-  <!-- Top-Left Minimap -->
   <div id="minimapContainer" class="hud-panel">
     <canvas id="minimapCanvas" width="165" height="165"></canvas>
     <div class="minimap-legend">
@@ -488,7 +454,6 @@
     </div>
   </div>
 
-  <!-- Top-Center Timer, Package Counter & Driving-Event Counter -->
   <div id="topHud" class="hud-panel">
     <div class="hud-stat">
       <span class="hud-label">Time Left</span>
@@ -506,7 +471,6 @@
     </div>
   </div>
 
-  <!-- Top-Right Event Notification Area -->
   <div id="eventHud" class="hud-panel">
     <div class="event-header">
       <span class="hud-label">Road Condition</span>
@@ -515,13 +479,11 @@
     <div id="eventNoticeBox">Clear road ahead.</div>
   </div>
 
-  <!-- Primary PVT Vigilance Stimulus Housing (Green Circle = Press Spacebar ONLY) -->
   <div id="pvtBeaconContainer" aria-label="Vigilance Stimulus Indicator">
     <div id="pvtStimulusCircle"></div>
   </div>
   <div id="pvtFeedbackTag"></div>
 
-  <!-- Bottom-Left Speed & Separated Controls -->
   <div id="bottomHud" class="hud-panel">
     <div>
       <span class="hud-label">Speed</span>
@@ -533,7 +495,6 @@
     </div>
   </div>
 
-  <!-- PRE-GAME INSTRUCTION SCREEN -->
   <div id="startScreen" class="overlay-screen">
     <div class="modal-card">
       <h1>Drive & Decide PVT — 3-Minute Driving Vigilance Game</h1>
@@ -576,7 +537,6 @@
     </div>
   </div>
 
-  <!-- END-OF-SESSION RESULTS SCREEN -->
   <div id="resultsScreen" class="overlay-screen hidden">
     <div class="modal-card">
       <h1>Session Complete — Results Summary</h1>
@@ -586,15 +546,15 @@
       <div class="summary-cards">
         <div class="metric-card">
           <div class="lbl">Packages Collected</div>
-          <div class="val" id="resPackages" style="color:var(--accent-amber);">0</div>
+          <div class="val" id="resPackages" style="color:#f59e0b;">0</div>
         </div>
         <div class="metric-card">
           <div class="lbl">Driving Events Encountered</div>
-          <div class="val" id="resDrivingEvents" style="color:var(--accent-purple);">0</div>
+          <div class="val" id="resDrivingEvents" style="color:#a855f7;">0</div>
         </div>
         <div class="metric-card">
           <div class="lbl">Incorrect / Collisions</div>
-          <div class="val" id="resDrivingErrors" style="color:var(--accent-red);">0</div>
+          <div class="val" id="resDrivingErrors" style="color:#ef4444;">0</div>
         </div>
       </div>
 
@@ -602,15 +562,15 @@
       <div class="summary-cards">
         <div class="metric-card">
           <div class="lbl">Valid Stimuli (RT ≥ 100ms)</div>
-          <div class="val" id="resPvtValid" style="color:var(--accent-green);">0</div>
+          <div class="val" id="resPvtValid" style="color:#22c55e;">0</div>
         </div>
         <div class="metric-card">
           <div class="lbl">Total Lapses (RT &gt; 500ms)</div>
-          <div class="val" id="resPvtLapses" style="color:var(--accent-red);">0</div>
+          <div class="val" id="resPvtLapses" style="color:#ef4444;">0</div>
         </div>
         <div class="metric-card">
           <div class="lbl">Total False Starts</div>
-          <div class="val" id="resPvtFalseStarts" style="color:var(--accent-amber);">0</div>
+          <div class="val" id="resPvtFalseStarts" style="color:#f59e0b;">0</div>
         </div>
       </div>
 
@@ -635,11 +595,6 @@
   </div>
 
   <script>
-    /**
-     * =========================================================================
-     * 1. CONFIGURABLE PVT THRESHOLDS & SEVEN METRIC FORMULAS (TOPIC 06 SLIDES)
-     * =========================================================================
-     */
     const SESSION_DURATION_MS = 180000;
     const FALSE_START_MS = 100;
     const LAPSE_THRESHOLD_MS = 500;
@@ -657,7 +612,6 @@
 
     const PVT_SEVEN_METRICS = [
       {
-        id: "m1_mean_recip_rt",
         name: "1. 1/RT (Mean Reciprocal RT)",
         formulaNote: "Mean reciprocal reaction time in 1/seconds (average of 1/RT for all valid trials, RT ≥ 100 ms)",
         compute: (validTrials) => {
@@ -667,7 +621,6 @@
         }
       },
       {
-        id: "m2_mean_recip_rt_excl_lapses",
         name: "2. 1/RT500 (Mean Reciprocal RT Excl. Lapses)",
         formulaNote: "Mean reciprocal RT excluding lapses (RT ≤ 500 ms) in 1/seconds",
         compute: (validTrials) => {
@@ -678,7 +631,6 @@
         }
       },
       {
-        id: "m3_recip_rt_variability",
         name: "3. 1/RT Variability",
         formulaNote: "Range between the 10th and 90th percentile of reciprocal RTs (in 1/seconds)",
         compute: (validTrials) => {
@@ -690,7 +642,6 @@
         }
       },
       {
-        id: "m4_false_rt",
         name: "4. False RT",
         formulaNote: "Number of false responses (presses without a stimulus or RT < 100 ms) ÷ number of valid stimuli (%)",
         compute: (validTrials, falseStartCount) => {
@@ -700,7 +651,6 @@
         }
       },
       {
-        id: "m5_lapses",
         name: "5. Lapses",
         formulaNote: "Number or proportion of responses with RT > 500 ms (including unresponded timeouts)",
         compute: (validTrials) => {
@@ -710,7 +660,6 @@
         }
       },
       {
-        id: "m6_fastest_10",
         name: "6. Fastest 10%",
         formulaNote: "Mean reciprocal of the fastest 10% of RTs in 1/seconds",
         compute: (validTrials) => {
@@ -723,7 +672,6 @@
         }
       },
       {
-        id: "m7_slowest_10",
         name: "7. Slowest 10%",
         formulaNote: "Mean reciprocal of the slowest 10% of RTs in 1/seconds",
         compute: (validTrials) => {
@@ -737,15 +685,11 @@
       }
     ];
 
-    /**
-     * =========================================================================
-     * 2. CANVAS & EXACT VIEWPORT CENTERING
-     * =========================================================================
-     */
     const GRID_LINES = [320, 960, 1600, 2240];
     const WORLD_SIZE = 2560;
     const ROAD_WIDTH = 140;
     const HALF_ROAD = ROAD_WIDTH / 2;
+    const EFFECTIVE_HALF_ROAD = HALF_ROAD - 16;
 
     const canvas = document.getElementById("gameCanvas");
     const ctx = canvas.getContext("2d");
@@ -768,9 +712,8 @@
     }
 
     function syncCanvasSize() {
-      const rect = canvas.getBoundingClientRect();
-      const targetW = Math.max(1, Math.round(rect.width || window.innerWidth));
-      const targetH = Math.max(1, Math.round(rect.height || window.innerHeight));
+      const targetW = Math.max(1, window.innerWidth);
+      const targetH = Math.max(1, window.innerHeight);
       if (canvas.width !== targetW || canvas.height !== targetH) {
         canvas.width = targetW;
         canvas.height = targetH;
@@ -780,23 +723,12 @@
     window.addEventListener("resize", syncCanvasSize);
     syncCanvasSize();
 
-    /**
-     * =========================================================================
-     * 3. GAME STATE, SEPARATED CONTROLS & TRIAL ARRAYS
-     * =========================================================================
-     */
     let gameState = "start";
     let participantId = "P01";
     let sessionStartPerf = 0;
     let lastFramePerf = 0;
 
-    const keys = {
-      up: false,
-      down: false,
-      left: false,
-      right: false,
-      brake: false
-    };
+    const keys = { up: false, down: false, left: false, right: false, brake: false };
 
     const car = {
       x: 320,
@@ -806,7 +738,6 @@
       vy: 0,
       speed: 0,
       maxSpeed: 310,
-      accel: 1500,
       friction: 1150,
       brakeDecel: 2600,
       width: 26,
@@ -830,27 +761,17 @@
     let pvtFalseStartRecords = [];
     let feedbackTimeout = null;
 
-    /**
-     * =========================================================================
-     * 4. KEYBOARD INPUT HANDLERS
-     * =========================================================================
-     */
     window.addEventListener("keydown", (e) => {
       const code = e.code;
-
       if (code === "ArrowUp") { keys.up = true; if (gameState === "playing") e.preventDefault(); }
       if (code === "ArrowDown") { keys.down = true; if (gameState === "playing") e.preventDefault(); }
       if (code === "ArrowLeft") { keys.left = true; if (gameState === "playing") e.preventDefault(); }
       if (code === "ArrowRight") { keys.right = true; if (gameState === "playing") e.preventDefault(); }
       if (code === "KeyB") { keys.brake = true; if (gameState === "playing") e.preventDefault(); }
 
-      if (code === "Space") {
-        if (gameState === "playing") {
-          e.preventDefault();
-          if (!e.repeat) {
-            handlePvtSpacebarPress(performance.now());
-          }
-        }
+      if (code === "Space" && gameState === "playing") {
+        e.preventDefault();
+        if (!e.repeat) handlePvtSpacebarPress(performance.now());
       }
     });
 
@@ -863,14 +784,8 @@
       if (code === "KeyB") keys.brake = false;
     });
 
-    /**
-     * =========================================================================
-     * 5. PRIMARY VIGILANCE TEST (PVT) ENGINE
-     * =========================================================================
-     */
     function scheduleNextPvtStimulus(nowPerf) {
-      const randomIsiMs = 2000 + Math.random() * 4000;
-      nextPvtStimulusPerf = nowPerf + randomIsiMs;
+      nextPvtStimulusPerf = nowPerf + 2000 + Math.random() * 4000;
     }
 
     function triggerPvtStimulus(nowPerf) {
@@ -920,7 +835,6 @@
       }
 
       if (pvtActiveTrial.responded) return;
-
       const rt = nowPerf - pvtActiveTrial.onsetPerfMs;
 
       if (rt < FALSE_START_MS) {
@@ -965,7 +879,6 @@
         pvtActiveTrial.rtMs = PVT_RESPONSE_WINDOW_MS;
         pvtActiveTrial.reciprocalRt = Number((1000 / PVT_RESPONSE_WINDOW_MS).toFixed(4));
         pvtActiveTrial.status = "lapse";
-
         pvtStimulusRecords.push({ ...pvtActiveTrial });
         pvtActiveTrial = null;
         hidePvtStimulus();
@@ -974,17 +887,13 @@
       }
     }
 
-    /**
-     * =========================================================================
-     * 6. ENDLESS PACKAGE SPAWNING & MAP GEOMETRY
-     * =========================================================================
-     */
     function isPointOnRoad(x, y) {
-      if (x < 320 - HALF_ROAD || x > 2240 + HALF_ROAD || y < 320 - HALF_ROAD || y > 2240 + HALF_ROAD) {
+      if (x < 320 - EFFECTIVE_HALF_ROAD || x > 2240 + EFFECTIVE_HALF_ROAD ||
+          y < 320 - EFFECTIVE_HALF_ROAD || y > 2240 + EFFECTIVE_HALF_ROAD) {
         return false;
       }
-      const nearV = GRID_LINES.some(gx => Math.abs(x - gx) <= HALF_ROAD);
-      const nearH = GRID_LINES.some(gy => Math.abs(y - gy) <= HALF_ROAD);
+      const nearV = GRID_LINES.some(gx => Math.abs(x - gx) <= EFFECTIVE_HALF_ROAD);
+      const nearH = GRID_LINES.some(gy => Math.abs(y - gy) <= EFFECTIVE_HALF_ROAD);
       return nearV || nearH;
     }
 
@@ -1009,16 +918,11 @@
         const isVertical = Math.random() < 0.5;
         const line = GRID_LINES[Math.floor(Math.random() * GRID_LINES.length)];
         const offsetAlongRoad = 380 + Math.random() * 1800;
-
         const x = isVertical ? line : offsetAlongRoad;
         const y = isVertical ? offsetAlongRoad : line;
-
         const farFromCar = Math.hypot(x - car.x, y - car.y) > 260;
         const farFromOthers = packages.every(p => Math.hypot(x - p.x, y - p.y) > 240);
-
-        if (farFromCar && farFromOthers) {
-          return { x, y };
-        }
+        if (farFromCar && farFromOthers) return { x, y };
       }
       return { x: 1600, y: 960 };
     }
@@ -1031,19 +935,7 @@
       }
     }
 
-    /**
-     * =========================================================================
-     * 7. UNEXPECTED DRIVING EVENTS (STRICTLY ALIGNED TO ROAD AXIS)
-     * =========================================================================
-     */
-    const DRIVING_EVENT_TYPES = [
-      "traffic_light",
-      "pedestrian",
-      "road_hazard",
-      "ambulance",
-      "roadblock"
-    ];
-
+    const DRIVING_EVENT_TYPES = ["traffic_light", "pedestrian", "road_hazard", "ambulance", "roadblock"];
     const EVENT_NOTIFICATIONS = {
       traffic_light: "RED TRAFFIC LIGHT AHEAD!",
       pedestrian: "PEDESTRIAN CROSSING AHEAD!",
@@ -1064,20 +956,15 @@
       }
 
       const axis = getNearestRoadAxis(car.x, car.y);
-
-      // Snap road direction strictly orthogonal to the road axis so events stay on the road
       let roadDirX = 0;
       let roadDirY = 0;
-      if (axis.orientation === "vertical") {
-        roadDirY = car.vy >= 0 ? 1 : -1;
-      } else {
-        roadDirX = car.vx >= 0 ? 1 : -1;
-      }
+      if (axis.orientation === "vertical") roadDirY = car.vy >= 0 ? 1 : -1;
+      else roadDirX = car.vx >= 0 ? 1 : -1;
 
-      let spawnX = axis.orientation === "vertical"
+      const spawnX = axis.orientation === "vertical"
         ? axis.roadCoord
         : Math.max(380, Math.min(2180, car.x + roadDirX * 320));
-      let spawnY = axis.orientation === "horizontal"
+      const spawnY = axis.orientation === "horizontal"
         ? axis.roadCoord
         : Math.max(380, Math.min(2180, car.y + roadDirY * 320));
 
@@ -1113,12 +1000,10 @@
         else activeDrivingEvent.y += 26;
       }
 
-      const badge = document.getElementById("roadStatusBadge");
-      const box = document.getElementById("eventNoticeBox");
-      badge.textContent = "ALERT";
-      badge.className = "status-badge active-event";
-      box.textContent = EVENT_NOTIFICATIONS[type];
-      box.className = "alert";
+      document.getElementById("roadStatusBadge").textContent = "ALERT";
+      document.getElementById("roadStatusBadge").className = "status-badge active-event";
+      document.getElementById("eventNoticeBox").textContent = EVENT_NOTIFICATIONS[type];
+      document.getElementById("eventNoticeBox").className = "alert";
     }
 
     function finalizeDrivingEvent(ev, nowPerf, outcomeLabel) {
@@ -1148,9 +1033,7 @@
       }
 
       if (ev.type === "traffic_light" || ev.type === "pedestrian") {
-        if (car.speed < 45 && dist < 240) {
-          ev.respondedAppropriately = true;
-        }
+        if (car.speed < 45 && dist < 240) ev.respondedAppropriately = true;
         if (!ev.respondedAppropriately && !ev.penalized && dist < 45 && car.speed > 130) {
           ev.penalized = true;
           drivingErrorsOrCollisions++;
@@ -1168,9 +1051,7 @@
         const lateralOffset = ev.orientation === "vertical"
           ? Math.abs(car.x - ev.roadCoord)
           : Math.abs(car.y - ev.roadCoord);
-        if (lateralOffset > 28 || car.speed < 60) {
-          ev.respondedAppropriately = true;
-        }
+        if (lateralOffset > 28 || car.speed < 60) ev.respondedAppropriately = true;
       } else if (ev.type === "roadblock") {
         if (dist < 56) {
           car.vx = -car.vx * 0.4;
@@ -1186,31 +1067,22 @@
 
       if (age >= ev.durationMs || (ev.type === "ambulance" && ev.ambDistFromCar < -340) || (ev.type !== "ambulance" && dist > 460 && age > 1800)) {
         let outcome = "appropriate";
-        if (ev.penalized) {
-          outcome = "collision_or_violation";
-        } else if (!ev.respondedAppropriately) {
+        if (ev.penalized) outcome = "collision_or_violation";
+        else if (!ev.respondedAppropriately) {
           drivingErrorsOrCollisions++;
           outcome = "unresponsive";
         }
 
         finalizeDrivingEvent(ev, nowPerf, outcome);
         activeDrivingEvent = null;
-
-        const badge = document.getElementById("roadStatusBadge");
-        const box = document.getElementById("eventNoticeBox");
-        badge.textContent = "NORMAL";
-        badge.className = "status-badge";
-        box.textContent = "Clear road ahead.";
-        box.className = "";
+        document.getElementById("roadStatusBadge").textContent = "NORMAL";
+        document.getElementById("roadStatusBadge").className = "status-badge";
+        document.getElementById("eventNoticeBox").textContent = "Clear road ahead.";
+        document.getElementById("eventNoticeBox").className = "";
         scheduleNextDrivingEvent(nowPerf);
       }
     }
 
-    /**
-     * =========================================================================
-     * 8. MAIN GAME UPDATE LOOP
-     * =========================================================================
-     */
     function update(dt, nowPerf) {
       const elapsedMs = nowPerf - sessionStartPerf;
       const remainingMs = Math.max(0, SESSION_DURATION_MS - elapsedMs);
@@ -1270,24 +1142,21 @@
       }
 
       car.speed = Math.hypot(car.vx, car.vy);
-
       const nextX = car.x + car.vx * dt;
       const nextY = car.y + car.vy * dt;
 
       if (isPointOnRoad(nextX, nextY)) {
         car.x = nextX;
         car.y = nextY;
+      } else if (isPointOnRoad(nextX, car.y)) {
+        car.x = nextX;
+        car.vy = 0;
+      } else if (isPointOnRoad(car.x, nextY)) {
+        car.y = nextY;
+        car.vx = 0;
       } else {
-        if (isPointOnRoad(nextX, car.y)) {
-          car.x = nextX;
-          car.vy = 0;
-        } else if (isPointOnRoad(car.x, nextY)) {
-          car.y = nextY;
-          car.vx = 0;
-        } else {
-          car.vx = 0;
-          car.vy = 0;
-        }
+        car.vx = 0;
+        car.vy = 0;
       }
 
       document.getElementById("speedDisplay").textContent = Math.round(car.speed * 0.25);
@@ -1309,11 +1178,6 @@
       }
     }
 
-    /**
-     * =========================================================================
-     * 9. RENDERING
-     * =========================================================================
-     */
     function render() {
       const { w, h } = syncCanvasSize();
 
@@ -1343,7 +1207,6 @@
           const by = GRID_LINES[j] + HALF_ROAD + 14;
           const bw = (GRID_LINES[i + 1] - GRID_LINES[i]) - ROAD_WIDTH - 28;
           const bh = (GRID_LINES[j + 1] - GRID_LINES[j]) - ROAD_WIDTH - 28;
-
           ctx.fillStyle = (i === 1 && j === 1) ? "#14532d" : "#1e293b";
           ctx.fillRect(bx, by, bw, bh);
           ctx.strokeStyle = "#334155";
@@ -1353,12 +1216,8 @@
       }
 
       ctx.fillStyle = "#273244";
-      for (const gx of GRID_LINES) {
-        ctx.fillRect(gx - HALF_ROAD, 320 - HALF_ROAD, ROAD_WIDTH, 1920 + ROAD_WIDTH);
-      }
-      for (const gy of GRID_LINES) {
-        ctx.fillRect(320 - HALF_ROAD, gy - HALF_ROAD, 1920 + ROAD_WIDTH, ROAD_WIDTH);
-      }
+      for (const gx of GRID_LINES) ctx.fillRect(gx - HALF_ROAD, 320 - HALF_ROAD, ROAD_WIDTH, 1920 + ROAD_WIDTH);
+      for (const gy of GRID_LINES) ctx.fillRect(320 - HALF_ROAD, gy - HALF_ROAD, 1920 + ROAD_WIDTH, ROAD_WIDTH);
 
       ctx.save();
       ctx.strokeStyle = "rgba(250, 204, 21, 0.55)";
@@ -1391,18 +1250,15 @@
       for (const pkg of packages) {
         ctx.save();
         ctx.translate(pkg.x, pkg.y);
-
         ctx.beginPath();
         ctx.arc(0, 0, 28 * pulse, 0, Math.PI * 2);
         ctx.fillStyle = "rgba(245, 158, 11, 0.25)";
         ctx.fill();
-
         ctx.fillStyle = "#f59e0b";
         ctx.strokeStyle = "#fef3c7";
         ctx.lineWidth = 2;
         ctx.fillRect(-14, -14, 28, 28);
         ctx.strokeRect(-14, -14, 28, 28);
-
         ctx.fillStyle = "#0f172a";
         ctx.font = "bold 12px sans-serif";
         ctx.textAlign = "center";
@@ -1414,7 +1270,6 @@
 
     function drawDrivingEvent(ev) {
       if (ev.type === "ambulance") {
-        // Keep ambulance strictly centered on the active road centerline (roadCoord)
         const ambX = ev.orientation === "vertical"
           ? ev.roadCoord
           : Math.max(320, Math.min(2240, car.x + ev.roadDirX * ev.ambDistFromCar));
@@ -1447,13 +1302,11 @@
         ctx.fillStyle = "rgba(239, 68, 68, 0.3)";
         if (ev.orientation === "vertical") ctx.fillRect(-HALF_ROAD, -10, ROAD_WIDTH, 20);
         else ctx.fillRect(-10, -HALF_ROAD, 20, ROAD_WIDTH);
-
         ctx.fillStyle = "#090d16";
         ctx.fillRect(-16, -40, 32, 80);
         ctx.strokeStyle = "#cbd5e1";
         ctx.lineWidth = 2;
         ctx.strokeRect(-16, -40, 32, 80);
-
         ctx.beginPath();
         ctx.arc(0, -22, 10, 0, Math.PI * 2);
         ctx.fillStyle = "#ef4444";
@@ -1462,7 +1315,6 @@
         ctx.fillStyle = "rgba(250, 204, 21, 0.22)";
         if (ev.orientation === "vertical") ctx.fillRect(-HALF_ROAD, -18, ROAD_WIDTH, 36);
         else ctx.fillRect(-18, -HALF_ROAD, 36, ROAD_WIDTH);
-
         const px = ev.orientation === "vertical" ? ev.pedOffset : 0;
         const py = ev.orientation === "horizontal" ? ev.pedOffset : 0;
         ctx.beginPath();
@@ -1495,7 +1347,6 @@
           for (let by = -HALF_ROAD + 14; by < HALF_ROAD - 16; by += 26) ctx.fillRect(-14, by, 28, 12);
         }
       }
-
       ctx.restore();
     }
 
@@ -1503,25 +1354,19 @@
       ctx.save();
       ctx.translate(car.x, car.y);
       ctx.rotate(car.angle);
-
       ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
       fillRoundedRect(ctx, -car.height / 2 + 4, -car.width / 2 + 5, car.height, car.width, 7);
-
       ctx.fillStyle = "#38bdf8";
       fillRoundedRect(ctx, -car.height / 2, -car.width / 2, car.height, car.width, 7);
-
       ctx.fillStyle = "#0f172a";
       ctx.fillRect(4, -car.width / 2 + 3, 10, car.width - 6);
       ctx.fillRect(-16, -car.width / 2 + 4, 6, car.width - 8);
-
       ctx.fillStyle = "#fef08a";
       ctx.fillRect(car.height / 2 - 3, -car.width / 2 + 3, 3, 5);
       ctx.fillRect(car.height / 2 - 3, car.width / 2 - 8, 3, 5);
-
       ctx.fillStyle = keys.brake ? "#ff2a2a" : "#7f1d1d";
       ctx.fillRect(-car.height / 2, -car.width / 2 + 3, 3, 5);
       ctx.fillRect(-car.height / 2, car.width / 2 - 8, 3, 5);
-
       ctx.restore();
     }
 
@@ -1568,11 +1413,6 @@
       miniCtx.restore();
     }
 
-    /**
-     * =========================================================================
-     * 10. SESSION LIFECYCLE, RESULTS DISPLAY & DUAL CSV EXPORTS
-     * =========================================================================
-     */
     function gameLoop(nowPerf) {
       if (gameState !== "playing") return;
       const dt = Math.min(0.05, (nowPerf - lastFramePerf) / 1000);
@@ -1586,7 +1426,6 @@
 
     function startSession() {
       participantId = document.getElementById("participantIdInput").value.trim() || "P01";
-
       keys.up = keys.down = keys.left = keys.right = keys.brake = false;
       if (document.activeElement) document.activeElement.blur();
       canvas.focus();
@@ -1618,7 +1457,6 @@
       document.getElementById("eventNoticeBox").className = "";
 
       initPackages();
-
       document.getElementById("startScreen").classList.add("hidden");
       document.getElementById("resultsScreen").classList.add("hidden");
 
@@ -1643,7 +1481,6 @@
         finalizeDrivingEvent(activeDrivingEvent, nowPerf, "incomplete_end");
         activeDrivingEvent = null;
       }
-
       gameState = "ended";
       renderResultsScreen();
       document.getElementById("resultsScreen").classList.remove("hidden");
@@ -1656,23 +1493,20 @@
 
       document.getElementById("sessionMetaText").textContent =
         `Participant: ${participantId} | Session Duration: 180.0s | Total Stimuli Presented: ${pvtStimulusRecords.length}`;
-
       document.getElementById("resPackages").textContent = packagesCollected;
       document.getElementById("resDrivingEvents").textContent = drivingEventsEncountered;
       document.getElementById("resDrivingErrors").textContent = drivingErrorsOrCollisions;
-
       document.getElementById("resPvtValid").textContent = validStimuli.length;
       document.getElementById("resPvtLapses").textContent = lapseTrials.length;
       document.getElementById("resPvtFalseStarts").textContent = falseStartCount;
 
       const tbody = document.getElementById("pvtMetricsBody");
       tbody.innerHTML = "";
-
       for (const metric of PVT_SEVEN_METRICS) {
         const tr = document.createElement("tr");
         tr.innerHTML = `
           <td><strong>${metric.name}</strong></td>
-          <td style="color:var(--text-muted);">${metric.formulaNote}</td>
+          <td style="color:#94a3b8;">${metric.formulaNote}</td>
           <td class="metric-val">${metric.compute(validStimuli, falseStartCount)}</td>
         `;
         tbody.appendChild(tr);
@@ -1684,7 +1518,6 @@
         headers.join(","),
         ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))
       ].join("\n");
-
       const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
@@ -1698,50 +1531,27 @@
 
     function downloadPvtCSV() {
       const headers = [
-        "participant_id",
-        "record_type",
-        "stimulus_number",
-        "stimulus_onset_ms",
-        "response_timestamp_ms",
-        "reaction_time_ms",
-        "reciprocal_rt_1_per_s",
-        "trial_status",
-        "packages_collected_total",
-        "driving_events_total",
-        "driving_errors_total"
+        "participant_id", "record_type", "stimulus_number", "stimulus_onset_ms",
+        "response_timestamp_ms", "reaction_time_ms", "reciprocal_rt_1_per_s",
+        "trial_status", "packages_collected_total", "driving_events_total", "driving_errors_total"
       ];
-
       const combinedLogs = [
         ...pvtStimulusRecords.map(t => ({
           sortTime: t.onsetSessionMs,
           row: [
-            t.participantId,
-            "stimulus",
-            t.stimulusNumber,
-            t.onsetSessionMs,
+            t.participantId, "stimulus", t.stimulusNumber, t.onsetSessionMs,
             t.responseSessionMs !== null ? t.responseSessionMs : "",
             t.rtMs !== null ? t.rtMs : "",
             t.reciprocalRt !== null ? t.reciprocalRt : "",
-            t.status,
-            packagesCollected,
-            drivingEventsEncountered,
-            drivingErrorsOrCollisions
+            t.status, packagesCollected, drivingEventsEncountered, drivingErrorsOrCollisions
           ]
         })),
         ...pvtFalseStartRecords.map(f => ({
           sortTime: f.responseSessionMs,
           row: [
-            f.participantId,
-            "false_start",
-            f.stimulusNumber !== null ? f.stimulusNumber : "",
-            f.onsetSessionMs,
-            f.responseSessionMs,
-            f.rtMs,
-            "",
-            f.status,
-            packagesCollected,
-            drivingEventsEncountered,
-            drivingErrorsOrCollisions
+            f.participantId, "false_start", f.stimulusNumber !== null ? f.stimulusNumber : "",
+            f.onsetSessionMs, f.responseSessionMs, f.rtMs, "", f.status,
+            packagesCollected, drivingEventsEncountered, drivingErrorsOrCollisions
           ]
         }))
       ].sort((a, b) => a.sortTime - b.sortTime);
@@ -1754,26 +1564,10 @@
     }
 
     function downloadDrivingCSV() {
-      const headers = [
-        "participant_id",
-        "event_number",
-        "event_type",
-        "onset_timestamp_ms",
-        "end_timestamp_ms",
-        "duration_ms",
-        "outcome"
-      ];
-
+      const headers = ["participant_id", "event_number", "event_type", "onset_timestamp_ms", "end_timestamp_ms", "duration_ms", "outcome"];
       const rows = drivingEventRecords.map(ev => [
-        ev.participantId,
-        ev.eventNumber,
-        ev.eventType,
-        ev.onsetSessionMs,
-        ev.endSessionMs,
-        ev.durationMs,
-        ev.outcome
+        ev.participantId, ev.eventNumber, ev.eventType, ev.onsetSessionMs, ev.endSessionMs, ev.durationMs, ev.outcome
       ]);
-
       triggerCsvDownload(
         `drive_decide_events_${participantId}_${new Date().toISOString().slice(0, 10)}.csv`,
         headers,
