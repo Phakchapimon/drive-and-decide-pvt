@@ -990,7 +990,7 @@
           showPvtFeedback(`${pvtActiveTrial.rtMs} ms — LAPSE (>500ms)`, "#ef4444");
         } else {
           pvtActiveTrial.status = "valid";
-          showPvtFeedback(`${pvtActiveTrial.rtMs} ms (${pvtActiveTrial.reciprocalRt.toFixed(2)} 1/s)`, "#22c55e");
+          showPvtFeedback(`${pvtActiveTrial.rtMs} ms`, "#22c55e");
         }
 
         pvtStimulusRecords.push({ ...pvtActiveTrial });
