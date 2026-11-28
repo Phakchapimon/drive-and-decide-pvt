@@ -1,59 +1,1587 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Drive & Decide PVT</title>
-<style>
-:root{--bg:#0c1726;--panel:#172a42;--line:#36516e;--text:#eff6ff;--muted:#a9bbd0;--mint:#65e0bd;--gold:#ffd166}
-*{box-sizing:border-box}body{margin:0;background:linear-gradient(140deg,#1d3855,#0b1422 60%);color:var(--text);font:15px system-ui,Arial}.wrap{max-width:1180px;margin:auto;padding:18px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:15px;gap:12px}.logo{font-size:23px;font-weight:850}.logo span{color:var(--mint)}.muted{color:var(--muted);font-size:13px}.tag,.status{border:1px solid var(--line);border-radius:30px;padding:7px 12px;color:var(--muted);font-size:12px}.layout{display:grid;grid-template-columns:minmax(0,1fr) 275px;gap:15px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 12px 35px #0005}.hud{padding:13px 16px;display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}.stats{display:flex;gap:22px}.stat small{display:block;color:var(--muted);font-size:10px;letter-spacing:1px}.stat b{font-size:20px;font-variant-numeric:tabular-nums}.stage{position:relative;background:#315345}.stage>canvas{display:block;width:100%;height:auto;aspect-ratio:900/590}.map{position:absolute;top:12px;left:12px;width:145px;height:108px;background:#101d2ddd;border:1px solid #ffffff66;border-radius:9px;overflow:hidden}.map canvas{width:100%;height:100%}.banner{display:none;position:absolute;top:15px;left:50%;transform:translateX(-50%);width:min(370px,70%);padding:10px;border:1px solid #ffd166aa;border-radius:11px;background:#101c2bf2;text-align:center}.banner b{display:block;color:var(--gold)}.overlay{position:absolute;inset:0;background:#08111de8;display:flex;align-items:center;justify-content:center;padding:18px}.modal{max-width:470px;text-align:center;background:#172a42;border:1px solid var(--line);border-radius:16px;padding:24px}.modal p{color:var(--muted);font-size:14px}button{border:0;border-radius:9px;background:var(--mint);color:#092019;padding:11px 17px;font-weight:800;cursor:pointer}button.alt{background:#29415d;color:var(--text);border:1px solid var(--line)}.foot{padding:10px 15px;color:var(--muted);font-size:12px;border-top:1px solid var(--line)}.side{padding:16px}.side h3{font-size:15px;margin:0 0 10px}.objective{padding:11px;border:1px solid var(--line);border-radius:10px;margin-bottom:10px;background:#ffffff05}.objective small{display:block;color:var(--muted)}.packages{display:flex;gap:7px;margin-top:9px}.pkg{flex:1;text-align:center;padding:8px 3px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:12px}.pkg.done{background:#174536;color:#b4f5df;border-color:#3b987a}.keys{display:grid;grid-template-columns:repeat(3,34px);gap:4px;justify-content:center;margin:10px}.key{background:#29415d;padding:4px;text-align:center;border-radius:5px;font-size:12px}.log{max-height:145px;overflow:auto;color:var(--muted);font-size:12px}.log div{padding:5px 0;border-bottom:1px solid #ffffff12}.results{display:none;margin-top:15px;padding:18px}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.metric{padding:10px;border:1px solid var(--line);border-radius:9px;background:#ffffff06}.metric small{display:block;color:var(--muted);font-size:11px}.metric b{font-size:18px}.tablewrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{text-align:left;padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}th{color:var(--muted)}.note{font-size:12px;color:var(--muted);margin-top:12px}.actions{display:flex;gap:8px;margin-top:13px;flex-wrap:wrap}
-@media(max-width:820px){.layout{grid-template-columns:1fr}.side{display:grid;grid-template-columns:1fr 1fr;gap:9px}.side h3{grid-column:1/-1}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:520px){.wrap{padding:8px}.logo{font-size:19px}.map{width:108px;height:80px}.stats{gap:12px}.stat b{font-size:17px}.side{display:block}}
-</style></head><body><div class="wrap">
-<header><div><div class="logo">DRIVE <span>&</span> DECIDE PVT</div><div class="muted">Driving-based sustained attention prototype</div></div><div class="tag">3-minute session · HCI project</div></header>
-<div class="layout"><main class="panel">
-<div class="hud"><div class="stats"><div class="stat"><small>TIME LEFT</small><b id="timer">03:00</b></div><div class="stat"><small>PACKAGES</small><b id="count">0 / 3</b></div><div class="stat"><small>EVENTS</small><b id="events">0</b></div></div><div class="status" id="status">Ready</div></div>
-<div class="stage"><canvas id="game" width="900" height="590"></canvas><div class="map"><canvas id="mini" width="300" height="224"></canvas></div><div class="banner" id="banner"><b id="btitle"></b><span id="btext"></span></div>
-<div class="overlay" id="intro"><div class="modal"><h2>Ready to drive?</h2><p>Collect packages A, B and C in any order. The destination unlocks after all three are collected. Respond to changing road situations while continuing to drive.</p><p><b>Controls:</b> Arrow keys / WASD. Space or Down to brake.</p><p>The session always lasts the full three minutes.</p><button id="start">Start session</button></div></div>
-<div class="overlay" id="finish" style="display:none"><div class="modal"><h2>Session complete</h2><p>Your three-minute session has ended.</p><button id="show">View results</button></div></div></div>
-<div class="foot">Arrow keys / WASD to drive · Space / ↓ to brake · Keep this browser tab active</div>
-</main><aside class="panel side"><h3>Mission</h3><div class="objective"><b>Collect all packages</b><small>Visit the three locations in any order.</small><div class="packages"><div class="pkg" id="p0">📦 A</div><div class="pkg" id="p1">📦 B</div><div class="pkg" id="p2">📦 C</div></div></div><div class="objective"><b>Final destination</b><small id="dest">Locked until all packages are collected.</small></div><div><h3>Controls</h3><div class="keys"><div></div><div class="key">↑ W</div><div></div><div class="key">← A</div><div class="key">↓ S</div><div class="key">→ D</div></div><div class="muted" style="text-align:center">Space = brake</div></div><div><h3>Event log</h3><div class="log" id="log"><div>Events will appear here.</div></div></div></aside></div>
-<section class="panel results" id="results"><h2>Session performance</h2><div class="metrics" id="metrics"></div><div class="tablewrap"><table><thead><tr><th>#</th><th>Event</th><th>Onset elapsed (ms)</th><th>RT (ms)</th><th>Response</th><th>Outcome</th></tr></thead><tbody id="rows"></tbody></table></div><p class="note">This is an adapted driving-vigilance task, not a standard button-press PVT. A response is only counted inside the event response zone and must match the event type. The seven metrics below are provisional and must be checked against your lecture slides. False starts are marked not defined because continuous driving inputs do not have the same meaning as false starts in a simple button-press PVT.</p><div class="actions"><button id="csv">Download raw data (CSV)</button><button class="alt" id="restart">Restart</button></div></section>
-</div>
-<script>
-(()=>{
-"use strict";
-const $=id=>document.getElementById(id),g=$("game"),c=g.getContext("2d"),m=$("mini"),mc=m.getContext("2d");
-const W=900,H=590,WW=1800,WH=1180,S=.166667,rx=[180,540,900,1260,1620],ry=[150,440,730,1020];
-const car={x:900,y:730,a:-Math.PI/2,v:0},packs=[{x:180,y:150},{x:1260,y:440},{x:540,y:1020}],dest={x:1620,y:150};
-const defs=[
-{type:"Traffic light",title:"Red traffic light",text:"Brake and stop before the intersection.",need:"brake",icon:"!"},
-{type:"Pedestrian",title:"Pedestrian crossing",text:"Brake and allow the pedestrian to cross.",need:"brake",icon:"P"},
-{type:"Hazard",title:"Road hazard",text:"Steer left or right around the obstacle.",need:"steer",icon:"H"},
-{type:"Ambulance",title:"Ambulance approaching",text:"Brake or steer safely to yield.",need:"yield",icon:"+"},
-{type:"Roadblock",title:"Road blocked",text:"Steer away from the blocked lane.",need:"steer",icon:"X"}];
-const keys={};let got=[false,false,false],running=false,startAt=0,last=0,left=180000,ev=null,records=[],nEvents=0,nextAt=0,good=0,miss=0,delivery=false;
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),near=(arr,v)=>arr.reduce((p,q)=>Math.abs(q-v)<Math.abs(p-v)?q:p,arr[0]),onroad=(x,y)=>rx.some(v=>Math.abs(x-v)<52)||ry.some(v=>Math.abs(y-v)<52);
-const fmt=t=>{let s=Math.ceil(Math.max(0,t)/1000);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0")},mean=a=>a.length?a.reduce((s,v)=>s+v,0)/a.length:0;
-function roads(xctx,ox,oy,sc,w,h){xctx.fillStyle="#315345";xctx.fillRect(0,0,w,h);for(let x of rx){xctx.fillStyle="#3d4a55";xctx.fillRect((x-ox-52)*sc,0,104*sc,h);xctx.strokeStyle="#d8d1a0aa";xctx.setLineDash([14*sc,13*sc]);xctx.beginPath();xctx.moveTo((x-ox)*sc,0);xctx.lineTo((x-ox)*sc,h);xctx.stroke()}for(let y of ry){xctx.fillStyle="#3d4a55";xctx.fillRect(0,(y-oy-52)*sc,w,104*sc);xctx.strokeStyle="#d8d1a0aa";xctx.setLineDash([14*sc,13*sc]);xctx.beginPath();xctx.moveTo(0,(y-oy)*sc);xctx.lineTo(w,(y-oy)*sc);xctx.stroke()}xctx.setLineDash([])}
-function point(x,y){return{x:x-car.x+W/2,y:y-car.y+H/2}}
-function draw(){let ox=car.x-W/2,oy=car.y-H/2; c.clearRect(0,0,W,H);roads(c,ox,oy,1,W,H);
-for(let x=60;x<WW;x+=145)for(let y=55;y<WH;y+=130)if(!onroad(x,y)){let q=point(x,y);if(q.x>-20&&q.x<W+20&&q.y>-20&&q.y<H+20){c.fillStyle="#1c493b";c.beginPath();c.arc(q.x,q.y,11,0,7);c.fill();c.fillStyle="#47795a";c.beginPath();c.arc(q.x-3,q.y-4,7,0,7);c.fill()}}
-packs.forEach((p,i)=>{if(!got[i]){let q=point(p.x,p.y);c.fillStyle="#ffd166";c.fillRect(q.x-12,q.y-12,24,24);c.fillStyle="#614719";c.font="bold 15px Arial";c.fillText("P",q.x-5,q.y+5)}});
-let d=point(dest.x,dest.y);c.fillStyle=got.every(Boolean)?"#65e0bd":"#8998a9";c.beginPath();c.arc(d.x,d.y,18,0,7);c.fill();c.fillStyle="#132333";c.font="bold 14px Arial";c.fillText("D",d.x-5,d.y+5);
-if(ev){let q=point(ev.x,ev.y);c.fillStyle="#ffd166";c.beginPath();c.arc(q.x,q.y,18,0,7);c.fill();c.fillStyle="#172638";c.font="bold 14px Arial";c.fillText(ev.icon,q.x-5,q.y+5)}
-c.save();c.translate(W/2,H/2);c.rotate(car.a);c.fillStyle="#65e0bd";c.beginPath();c.roundRect(-19,-11,38,22,6);c.fill();c.fillStyle="#16334a";c.fillRect(-7,-8,14,16);c.restore();c.fillStyle="#fff";c.font="12px Arial";c.fillText("SPEED "+Math.round(car.v*18)+" km/h",W-125,H-18);
-mc.clearRect(0,0,300,224);roads(mc,0,0,S,300,224);packs.forEach((p,i)=>{if(!got[i]){mc.fillStyle="#ffd166";mc.fillRect(p.x*S-4,p.y*S-4,8,8)}});mc.fillStyle=got.every(Boolean)?"#65e0bd":"#9ba8b8";mc.beginPath();mc.arc(dest.x*S,dest.y*S,5,0,7);mc.fill();mc.fillStyle="#fff";mc.beginPath();mc.arc(car.x*S,car.y*S,5,0,7);mc.fill()}
-function ui(){$("timer").textContent=fmt(left);$("count").textContent=got.filter(Boolean).length+" / 3";$("events").textContent=nEvents;got.forEach((v,i)=>$("p"+i).classList.toggle("done",v));$("dest").textContent=got.every(Boolean)?"Unlocked — drive to D.":"Locked until all packages are collected."}
-function log(t){let l=$("log");if(l.children.length===1&&l.textContent.includes("appear"))l.innerHTML="";let d=document.createElement("div");d.textContent=t;l.prepend(d);while(l.children.length>7)l.lastElementChild.remove()}
-function spawn(now){let d=defs[Math.floor(Math.random()*defs.length)],horizontal=Math.abs(Math.cos(car.a))>=Math.abs(Math.sin(car.a)),x,y;if(horizontal){x=clamp(car.x+Math.sign(Math.cos(car.a)||1)*(260+Math.random()*90),80,WW-80);y=near(ry,car.y)}else{y=clamp(car.y+Math.sign(Math.sin(car.a)||1)*(260+Math.random()*90),80,WH-80);x=near(rx,car.x)}if(!onroad(x,y)){x=near(rx,car.x);y=near(ry,car.y)}
-ev={...d,x,y,onset:performance.now(),elapsed:Math.round(performance.now()-startAt),rt:null,response:"",success:false};records.push(ev);nEvents++;$("btitle").textContent=d.title;$("btext").textContent=d.text;$("banner").style.display="block";log("Event "+nEvents+": "+d.title);ui()}
-function respond(action){if(!ev||ev.response||dist(car,ev)>145)return;let qualifies=false,success=false;if(ev.need==="brake"){qualifies=action==="brake";success=qualifies&&car.v<1.35}else if(ev.need==="steer"){qualifies=action==="steer";success=qualifies}else if(ev.need==="yield"){qualifies=action==="brake"||action==="steer";success=qualifies&&(car.v<1.8||action==="steer")}
-if(!qualifies)return;ev.rt=Math.round(performance.now()-ev.onset);ev.response=action;ev.success=success;if(success)good++;$("banner").style.display="none";log(ev.title+": "+ev.rt+" ms · "+(success?"appropriate":"response recorded"));ev=null;nextAt=performance.now()+4200+Math.random()*3200}
-function move(dt){let l=keys.ArrowLeft||keys.a,r=keys.ArrowRight||keys.d,u=keys.ArrowUp||keys.w,b=keys.ArrowDown||keys.s||keys[" "],steer=(l?-1:0)+(r?1:0);if(u)car.v=Math.min(5,car.v+dt*.0042);else car.v=Math.max(0,car.v-dt*.0018);if(b)car.v=Math.max(0,car.v-dt*.016);if(steer){car.a+=steer*dt*.0025*(.55+car.v/5);respond("steer")}if(b)respond("brake");car.x=clamp(car.x+Math.cos(car.a)*car.v*dt*.052,30,WW-30);car.y=clamp(car.y+Math.sin(car.a)*car.v*dt*.052,30,WH-30);if(!onroad(car.x,car.y))car.v=Math.min(car.v,1);packs.forEach((p,i)=>{if(!got[i]&&dist(car,p)<34){got[i]=true;log("Package "+String.fromCharCode(65+i)+" collected");ui()}});if(got.every(Boolean)&&!delivery&&dist(car,dest)<42){delivery=true;log("Destination reached — delivery completed!")}}
-function frame(now){if(!running)return;let dt=Math.min(40,now-last||16);last=now;move(dt);left=Math.max(0,180000-(now-startAt));if(!ev&&now>=nextAt)spawn(now);if(ev&&now-ev.onset>10500){ev.response="no response";ev.success=false;miss++;log(ev.title+": missed");ev=null;$("banner").style.display="none";nextAt=now+2500}ui();draw();if(left<=0){finish();return}requestAnimationFrame(frame)}
-function start(){got=[false,false,false];car.x=900;car.y=730;car.a=-Math.PI/2;car.v=0;records=[];nEvents=0;good=0;miss=0;ev=null;delivery=false;left=180000;running=true;startAt=performance.now();last=startAt;nextAt=startAt+5000+Math.random()*2500;$("intro").style.display="none";$("finish").style.display="none";$("results").style.display="none";$("log").innerHTML="<div>Session started. Stay alert.</div>";$("status").textContent="In session";ui();requestAnimationFrame(frame)}
-function finish(){running=false;$("status").textContent="Completed";$("banner").style.display="none";$("finish").style.display="flex";results()}
-function results(){let rt=records.filter(e=>e.rt!==null).map(e=>e.rt),s=[...rt].sort((a,b)=>a-b),fast=s.slice(0,Math.max(1,Math.ceil(s.length*.1))),slow=s.slice(-Math.max(1,Math.ceil(s.length*.1)));let vals=[rt.length?Math.round(mean(rt))+" ms":"—",rt.length?Math.round((s.length%2?s[(s.length-1)/2]:(s[s.length/2-1]+s[s.length/2])/2))+" ms":"—",rt.length?mean(rt.map(v=>1000/v)).toFixed(3)+" s⁻¹":"—",rt.filter(v=>v>=500).length,"Not defined",fast.length?Math.round(mean(fast))+" ms":"—",slow.length?Math.round(mean(slow))+" ms":"—"];let labels=["Mean reaction time","Median reaction time","Mean reciprocal RT","Lapses (RT ≥ 500 ms)","False starts","Fastest 10% mean RT","Slowest 10% mean RT"];$("metrics").innerHTML=labels.map((v,i)=>`<div class="metric"><small>${v}</small><b>${vals[i]}</b></div>`).join("")+`<div class="metric"><small>Appropriate responses</small><b>${good}</b></div><div class="metric"><small>Missed events</small><b>${miss}</b></div><div class="metric"><small>Total events</small><b>${nEvents}</b></div>`;$("rows").innerHTML=records.map((e,i)=>`<tr><td>${i+1}</td><td>${e.title}</td><td>${e.elapsed}</td><td>${e.rt??"—"}</td><td>${e.response||"—"}</td><td>${e.success?"Appropriate":e.response==="no response"?"Missed":e.response?"Recorded":"—"}</td></tr>`).join("")||'<tr><td colspan="6">No events.</td></tr>'}
-function csv(){let h=["event_number","event_type","event_onset_elapsed_ms","reaction_time_ms","response","appropriate_response","missed"],rows=records.map((e,i)=>[i+1,e.type,e.elapsed,e.rt??"",e.response,e.success?"yes":"no",e.response==="no response"?"yes":"no"]);return[h,...rows].map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n")}
-$("start").onclick=start;$("show").onclick=()=>{$("finish").style.display="none";$("results").style.display="block";$("results").scrollIntoView({behavior:"smooth"})};$("restart").onclick=start;$("csv").onclick=()=>{let a=document.createElement("a"),url=URL.createObjectURL(new Blob([csv()],{type:"text/csv"}));a.href=url;a.download="drive_decide_pvt_raw_data.csv";a.click();URL.revokeObjectURL(url)};
-addEventListener("keydown",e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"," "].includes(e.key))e.preventDefault();keys[k]=true});addEventListener("keyup",e=>{let k=e.key.length===1?e.key.toLowerCase():e.key;keys[k]=false});addEventListener("blur",()=>Object.keys(keys).forEach(k=>keys[k]=false));
-draw();ui();
-})();
-</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drive & Decide PVT — 3-Minute Driving Vigilance Game</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b1120;
+      color: #f8fafc;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    #gameCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      z-index: 1;
+    }
+
+    .hud-panel {
+      position: fixed;
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 14px;
+      padding: 12px 16px;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+      z-index: 10;
+    }
+
+    #minimapContainer {
+      top: 16px;
+      left: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #minimapCanvas {
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #0f172a;
+    }
+
+    .minimap-legend {
+      display: flex;
+      gap: 12px;
+      font-size: 11px;
+      color: #94a3b8;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      margin-right: 4px;
+    }
+
+    #topHud {
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      padding: 12px 22px;
+    }
+
+    .hud-stat {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hud-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #94a3b8;
+      margin-bottom: 2px;
+    }
+
+    .hud-value {
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    #timerDisplay { color: #38bdf8; }
+    #timerDisplay.warning { color: #f59e0b; }
+
+    .hud-divider {
+      width: 1px;
+      height: 32px;
+      background: rgba(148, 163, 184, 0.25);
+    }
+
+    #eventHud {
+      top: 16px;
+      right: 16px;
+      width: 290px;
+    }
+
+    .event-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .status-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(56, 189, 248, 0.16);
+      color: #38bdf8;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .status-badge.active-event {
+      background: rgba(245, 158, 11, 0.25);
+      color: #fde68a;
+      border-color: rgba(245, 158, 11, 0.65);
+    }
+
+    #eventNoticeBox {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f8fafc;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.06);
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      border-left: 3px solid #38bdf8;
+    }
+
+    #eventNoticeBox.alert {
+      background: rgba(245, 158, 11, 0.18);
+      border-left-color: #f59e0b;
+    }
+
+    #pvtBeaconContainer {
+      position: fixed;
+      top: 96px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 110px;
+      height: 110px;
+      border-radius: 50%;
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    #pvtStimulusCircle {
+      width: 68px;
+      height: 68px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 28px #22c55e, 0 0 54px rgba(34, 197, 94, 0.75);
+      opacity: 0;
+      transform: scale(0.75);
+      transition: opacity 0.03s linear, transform 0.05s ease-out;
+    }
+
+    #pvtStimulusCircle.visible {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    #pvtFeedbackTag {
+      position: fixed;
+      top: 214px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #f8fafc;
+      z-index: 15;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+      pointer-events: none;
+    }
+
+    #pvtFeedbackTag.show { opacity: 1; }
+
+    #bottomHud {
+      bottom: 16px;
+      left: 16px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .speed-readout {
+      font-size: 18px;
+      font-weight: 700;
+      color: #f8fafc;
+      font-variant-numeric: tabular-nums;
+    }
+
+    kbd {
+      background: #1e293b;
+      border: 1px solid #475569;
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-size: 11px;
+      color: #e2e8f0;
+      font-family: inherit;
+    }
+
+    .overlay-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 11, 22, 0.93);
+      backdrop-filter: blur(12px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 50;
+      padding: 20px;
+    }
+
+    .overlay-screen.hidden { display: none; }
+
+    .modal-card {
+      background: #1e293b;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 18px;
+      max-width: 920px;
+      width: 100%;
+      max-height: 92vh;
+      overflow-y: auto;
+      padding: 26px 30px;
+      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .modal-card h1 {
+      font-size: 26px;
+      margin-bottom: 4px;
+      color: #38bdf8;
+    }
+
+    .subtitle {
+      color: #94a3b8;
+      font-size: 14px;
+      margin-bottom: 16px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .info-box {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 14px 16px;
+    }
+
+    .info-box h3 {
+      font-size: 14px;
+      color: #f1f5f9;
+      margin-bottom: 8px;
+    }
+
+    .info-box ul {
+      padding-left: 18px;
+      font-size: 13px;
+      color: #94a3b8;
+      line-height: 1.52;
+    }
+
+    .controls-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      margin-top: 6px;
+    }
+
+    .controls-table td {
+      padding: 4px 6px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+    }
+
+    .config-row {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      margin-bottom: 18px;
+      background: rgba(15, 23, 42, 0.5);
+      padding: 12px 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .config-row label {
+      font-size: 13px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+
+    .config-row input {
+      background: #0f172a;
+      border: 1px solid #475569;
+      color: white;
+      padding: 7px 10px;
+      border-radius: 8px;
+      font-size: 13px;
+      width: 180px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 14px;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 20px;
+      cursor: pointer;
+    }
+
+    .btn-secondary {
+      background: #334155;
+      color: #f8fafc;
+      font-weight: 600;
+      font-size: 14px;
+      border: 1px solid #475569;
+      border-radius: 10px;
+      padding: 11px 18px;
+      cursor: pointer;
+    }
+
+    .section-heading {
+      font-size: 14px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #38bdf8;
+      margin: 14px 0 8px;
+    }
+
+    .summary-cards {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .metric-card {
+      background: #0f172a;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 10px;
+      padding: 10px 12px;
+      text-align: center;
+    }
+
+    .metric-card .val {
+      font-size: 20px;
+      font-weight: 700;
+      color: #f8fafc;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .metric-card .lbl {
+      font-size: 11px;
+      color: #94a3b8;
+      text-transform: uppercase;
+    }
+
+    .pvt-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-bottom: 18px;
+      background: #0f172a;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .pvt-table th, .pvt-table td {
+      padding: 8px 12px;
+      text-align: left;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .pvt-table th {
+      background: rgba(30, 41, 59, 0.95);
+      color: #94a3b8;
+      font-weight: 600;
+      font-size: 12px;
+    }
+
+    .pvt-table td.metric-val {
+      font-weight: 700;
+      color: #22c55e;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="gameCanvas" tabindex="0"></canvas>
+
+  <div id="minimapContainer" class="hud-panel">
+    <canvas id="minimapCanvas" width="165" height="165"></canvas>
+    <div class="minimap-legend">
+      <span><i class="legend-dot" style="background:#38bdf8;"></i>Car</span>
+      <span><i class="legend-dot" style="background:#f59e0b;"></i>Packages</span>
+    </div>
+  </div>
+
+  <div id="topHud" class="hud-panel">
+    <div class="hud-stat">
+      <span class="hud-label">Time Left</span>
+      <span id="timerDisplay" class="hud-value">03:00</span>
+    </div>
+    <div class="hud-divider"></div>
+    <div class="hud-stat">
+      <span class="hud-label">Packages</span>
+      <span id="packageDisplay" class="hud-value" style="color:#f59e0b;">0</span>
+    </div>
+    <div class="hud-divider"></div>
+    <div class="hud-stat">
+      <span class="hud-label">Driving Events</span>
+      <span id="drivingEventCountDisplay" class="hud-value" style="color:#a855f7;">0</span>
+    </div>
+  </div>
+
+  <div id="eventHud" class="hud-panel">
+    <div class="event-header">
+      <span class="hud-label">Road Condition</span>
+      <span id="roadStatusBadge" class="status-badge">NORMAL</span>
+    </div>
+    <div id="eventNoticeBox">Clear road ahead.</div>
+  </div>
+
+  <div id="pvtBeaconContainer" aria-label="Vigilance Stimulus Indicator">
+    <div id="pvtStimulusCircle"></div>
+  </div>
+  <div id="pvtFeedbackTag"></div>
+
+  <div id="bottomHud" class="hud-panel">
+    <div>
+      <span class="hud-label">Speed</span>
+      <div class="speed-readout"><span id="speedDisplay">0</span> km/h</div>
+    </div>
+    <div class="hud-divider"></div>
+    <div>
+      <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Drive &nbsp; <kbd>B</kbd> Brake &nbsp; | &nbsp; <kbd>Space</kbd> Green Circle ONLY
+    </div>
+  </div>
+
+  <div id="startScreen" class="overlay-screen">
+    <div class="modal-card">
+      <h1>Drive & Decide PVT — 3-Minute Driving Vigilance Game</h1>
+      <p class="subtitle">Collect as many packages as possible in 180 seconds while responding to road events and the green vigilance signal.</p>
+
+      <div class="grid-2">
+        <div class="info-box">
+          <h3>Separated Controls (No Key Overlap)</h3>
+          <table class="controls-table">
+            <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></td><td>Drive directly Up, Down, Left, or Right (release to stop)</td></tr>
+            <tr><td><kbd>B</kbd></td><td>Quick emergency brake for the car</td></tr>
+            <tr><td><kbd>Spacebar</kbd></td><td><strong>PVT Response ONLY</strong> — press when green circle lights up</td></tr>
+          </table>
+          <ul style="margin-top: 8px;">
+            <li>Drive toward yellow packages shown on the <strong>top-left minimap</strong>. Each collected package spawns a new one elsewhere.</li>
+          </ul>
+        </div>
+
+        <div class="info-box">
+          <h3>Road Events & Primary Vigilance Task</h3>
+          <ul>
+            <li><strong>1. Red Traffic Light:</strong> Stop before the intersection line.</li>
+            <li><strong>2. Pedestrian Crossing:</strong> Stop or wait until clear.</li>
+            <li><strong>3. Road Hazard:</strong> Move around the obstacle cones.</li>
+            <li><strong>4. Ambulance Approaching:</strong> Move aside to let it pass.</li>
+            <li><strong>5. Roadblock:</strong> Take another road around the barrier.</li>
+            <li style="margin-top:6px; color:#86efac;"><strong>Primary PVT Vigilance Signal:</strong> Whenever the <strong>green circle</strong> lights up at the top center, press <kbd>Spacebar</kbd> as fast as possible!</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="config-row">
+        <label for="participantIdInput">Participant ID:</label>
+        <input type="text" id="participantIdInput" value="P01" placeholder="e.g., P01" />
+      </div>
+
+      <div class="actions-row" style="justify-content: flex-start;">
+        <button id="startBtn" class="btn-primary" type="button">Start 3-Minute Session (180s)</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="resultsScreen" class="overlay-screen hidden">
+    <div class="modal-card">
+      <h1>Session Complete — Results Summary</h1>
+      <p class="subtitle" id="sessionMetaText">Participant: P01 | Duration: 180.0s</p>
+
+      <div class="section-heading">1. Driving Gameplay Results (Separate from PVT)</div>
+      <div class="summary-cards">
+        <div class="metric-card">
+          <div class="lbl">Packages Collected</div>
+          <div class="val" id="resPackages" style="color:#f59e0b;">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="lbl">Driving Events Encountered</div>
+          <div class="val" id="resDrivingEvents" style="color:#a855f7;">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="lbl">Incorrect / Collisions</div>
+          <div class="val" id="resDrivingErrors" style="color:#ef4444;">0</div>
+        </div>
+      </div>
+
+      <div class="section-heading">2. Primary Vigilance Test (PVT) Counts</div>
+      <div class="summary-cards">
+        <div class="metric-card">
+          <div class="lbl">Valid Stimuli (RT ≥ 100ms)</div>
+          <div class="val" id="resPvtValid" style="color:#22c55e;">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="lbl">Total Lapses (RT &gt; 500ms)</div>
+          <div class="val" id="resPvtLapses" style="color:#ef4444;">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="lbl">Total False Starts</div>
+          <div class="val" id="resPvtFalseStarts" style="color:#f59e0b;">0</div>
+        </div>
+      </div>
+
+      <div class="section-heading">3. Seven Required PVT Metrics (Lecture Topic 06 Definitions)</div>
+      <table class="pvt-table">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>Lecture Slide Formula / Definition</th>
+            <th>Value</th>
+          </tr>
+        </thead>
+        <tbody id="pvtMetricsBody"></tbody>
+      </table>
+
+      <div class="actions-row">
+        <button id="restartBtn" class="btn-secondary" type="button">Play Again</button>
+        <button id="downloadDrivingCsvBtn" class="btn-secondary" type="button">Download Driving Events (.CSV)</button>
+        <button id="downloadCsvBtn" class="btn-primary" type="button">Download Raw PVT Data (.CSV)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SESSION_DURATION_MS = 180000;
+    const FALSE_START_MS = 100;
+    const LAPSE_THRESHOLD_MS = 500;
+    const PVT_RESPONSE_WINDOW_MS = 2500;
+
+    function getPercentile(sortedValues, p) {
+      if (!sortedValues.length) return null;
+      if (sortedValues.length === 1) return sortedValues[0];
+      const idx = (sortedValues.length - 1) * p;
+      const lo = Math.floor(idx);
+      const hi = Math.ceil(idx);
+      const weight = idx - lo;
+      return sortedValues[lo] * (1 - weight) + sortedValues[hi] * weight;
+    }
+
+    const PVT_SEVEN_METRICS = [
+      {
+        name: "1. 1/RT (Mean Reciprocal RT)",
+        formulaNote: "Mean reciprocal reaction time in 1/seconds (average of 1/RT for all valid trials, RT ≥ 100 ms)",
+        compute: (validTrials) => {
+          if (!validTrials.length) return "N/A";
+          const mean = validTrials.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / validTrials.length;
+          return `${mean.toFixed(3)} 1/s`;
+        }
+      },
+      {
+        name: "2. 1/RT500 (Mean Reciprocal RT Excl. Lapses)",
+        formulaNote: "Mean reciprocal RT excluding lapses (RT ≤ 500 ms) in 1/seconds",
+        compute: (validTrials) => {
+          const nonLapse = validTrials.filter(t => t.rtMs <= LAPSE_THRESHOLD_MS);
+          if (!nonLapse.length) return "N/A";
+          const mean = nonLapse.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / nonLapse.length;
+          return `${mean.toFixed(3)} 1/s`;
+        }
+      },
+      {
+        name: "3. 1/RT Variability",
+        formulaNote: "Range between the 10th and 90th percentile of reciprocal RTs (in 1/seconds)",
+        compute: (validTrials) => {
+          if (!validTrials.length) return "N/A";
+          const sortedRecips = validTrials.map(t => 1000 / t.rtMs).sort((a, b) => a - b);
+          const p10 = getPercentile(sortedRecips, 0.10);
+          const p90 = getPercentile(sortedRecips, 0.90);
+          return `${(p90 - p10).toFixed(3)} 1/s`;
+        }
+      },
+      {
+        name: "4. False RT",
+        formulaNote: "Number of false responses (presses without a stimulus or RT < 100 ms) ÷ number of valid stimuli (%)",
+        compute: (validTrials, falseStartCount) => {
+          if (!validTrials.length) return "N/A";
+          const pct = (falseStartCount / validTrials.length) * 100;
+          return `${pct.toFixed(1)}% (${falseStartCount}/${validTrials.length})`;
+        }
+      },
+      {
+        name: "5. Lapses",
+        formulaNote: "Number or proportion of responses with RT > 500 ms (including unresponded timeouts)",
+        compute: (validTrials) => {
+          const lapseCount = validTrials.filter(t => t.rtMs > LAPSE_THRESHOLD_MS || t.status === "lapse").length;
+          const pct = validTrials.length ? ((lapseCount / validTrials.length) * 100).toFixed(1) : "0.0";
+          return `${lapseCount} (${pct}%)`;
+        }
+      },
+      {
+        name: "6. Fastest 10%",
+        formulaNote: "Mean reciprocal of the fastest 10% of RTs in 1/seconds",
+        compute: (validTrials) => {
+          if (!validTrials.length) return "N/A";
+          const sortedAsc = [...validTrials].sort((a, b) => a.rtMs - b.rtMs);
+          const k = Math.max(1, Math.ceil(sortedAsc.length * 0.10));
+          const fastest = sortedAsc.slice(0, k);
+          const meanRecip = fastest.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / fastest.length;
+          return `${meanRecip.toFixed(3)} 1/s`;
+        }
+      },
+      {
+        name: "7. Slowest 10%",
+        formulaNote: "Mean reciprocal of the slowest 10% of RTs in 1/seconds",
+        compute: (validTrials) => {
+          if (!validTrials.length) return "N/A";
+          const sortedDesc = [...validTrials].sort((a, b) => b.rtMs - a.rtMs);
+          const k = Math.max(1, Math.ceil(sortedDesc.length * 0.10));
+          const slowest = sortedDesc.slice(0, k);
+          const meanRecip = slowest.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / slowest.length;
+          return `${meanRecip.toFixed(3)} 1/s`;
+        }
+      }
+    ];
+
+    const GRID_LINES = [320, 960, 1600, 2240];
+    const WORLD_SIZE = 2560;
+    const ROAD_WIDTH = 140;
+    const HALF_ROAD = ROAD_WIDTH / 2;
+    const EFFECTIVE_HALF_ROAD = HALF_ROAD - 16;
+
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const miniCanvas = document.getElementById("minimapCanvas");
+    const miniCtx = miniCanvas.getContext("2d");
+
+    function fillRoundedRect(context, x, y, width, height, radius) {
+      context.beginPath();
+      context.moveTo(x + radius, y);
+      context.lineTo(x + width - radius, y);
+      context.quadraticCurveTo(x + width, y, x + width, y + radius);
+      context.lineTo(x + width, y + height - radius);
+      context.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+      context.lineTo(x + radius, y + height);
+      context.quadraticCurveTo(x, y + height, x, y + height - radius);
+      context.lineTo(x, y + radius);
+      context.quadraticCurveTo(x, y, x + radius, y);
+      context.closePath();
+      context.fill();
+    }
+
+    function syncCanvasSize() {
+      const targetW = Math.max(1, window.innerWidth);
+      const targetH = Math.max(1, window.innerHeight);
+      if (canvas.width !== targetW || canvas.height !== targetH) {
+        canvas.width = targetW;
+        canvas.height = targetH;
+      }
+      return { w: targetW, h: targetH };
+    }
+    window.addEventListener("resize", syncCanvasSize);
+    syncCanvasSize();
+
+    let gameState = "start";
+    let participantId = "P01";
+    let sessionStartPerf = 0;
+    let lastFramePerf = 0;
+
+    const keys = { up: false, down: false, left: false, right: false, brake: false };
+
+    const car = {
+      x: 320,
+      y: 1600,
+      angle: -Math.PI / 2,
+      vx: 0,
+      vy: 0,
+      speed: 0,
+      maxSpeed: 310,
+      friction: 1150,
+      brakeDecel: 2600,
+      width: 26,
+      height: 46
+    };
+
+    const ACTIVE_PACKAGE_COUNT = 3;
+    let packages = [];
+    let packagesCollected = 0;
+
+    let activeDrivingEvent = null;
+    let nextDrivingEventPerf = 0;
+    let drivingEventsEncountered = 0;
+    let drivingErrorsOrCollisions = 0;
+    let drivingEventRecords = [];
+
+    let pvtActiveTrial = null;
+    let nextPvtStimulusPerf = 0;
+    let pvtStimulusCounter = 0;
+    let pvtStimulusRecords = [];
+    let pvtFalseStartRecords = [];
+    let feedbackTimeout = null;
+
+    window.addEventListener("keydown", (e) => {
+      const code = e.code;
+      if (code === "ArrowUp") { keys.up = true; if (gameState === "playing") e.preventDefault(); }
+      if (code === "ArrowDown") { keys.down = true; if (gameState === "playing") e.preventDefault(); }
+      if (code === "ArrowLeft") { keys.left = true; if (gameState === "playing") e.preventDefault(); }
+      if (code === "ArrowRight") { keys.right = true; if (gameState === "playing") e.preventDefault(); }
+      if (code === "KeyB") { keys.brake = true; if (gameState === "playing") e.preventDefault(); }
+
+      if (code === "Space" && gameState === "playing") {
+        e.preventDefault();
+        if (!e.repeat) handlePvtSpacebarPress(performance.now());
+      }
+    });
+
+    window.addEventListener("keyup", (e) => {
+      const code = e.code;
+      if (code === "ArrowUp") keys.up = false;
+      if (code === "ArrowDown") keys.down = false;
+      if (code === "ArrowLeft") keys.left = false;
+      if (code === "ArrowRight") keys.right = false;
+      if (code === "KeyB") keys.brake = false;
+    });
+
+    function scheduleNextPvtStimulus(nowPerf) {
+      nextPvtStimulusPerf = nowPerf + 2000 + Math.random() * 4000;
+    }
+
+    function triggerPvtStimulus(nowPerf) {
+      pvtStimulusCounter++;
+      pvtActiveTrial = {
+        stimulusNumber: pvtStimulusCounter,
+        participantId,
+        onsetPerfMs: nowPerf,
+        onsetSessionMs: Math.round(nowPerf - sessionStartPerf),
+        responsePerfMs: null,
+        responseSessionMs: null,
+        rtMs: null,
+        reciprocalRt: null,
+        status: "pending",
+        responded: false
+      };
+      document.getElementById("pvtStimulusCircle").classList.add("visible");
+    }
+
+    function hidePvtStimulus() {
+      document.getElementById("pvtStimulusCircle").classList.remove("visible");
+    }
+
+    function showPvtFeedback(text, color) {
+      const tag = document.getElementById("pvtFeedbackTag");
+      tag.textContent = text;
+      tag.style.color = color;
+      tag.classList.add("show");
+      clearTimeout(feedbackTimeout);
+      feedbackTimeout = setTimeout(() => tag.classList.remove("show"), 950);
+    }
+
+    function handlePvtSpacebarPress(nowPerf) {
+      if (!pvtActiveTrial) {
+        pvtFalseStartRecords.push({
+          falseStartNumber: pvtFalseStartRecords.length + 1,
+          participantId,
+          stimulusNumber: null,
+          onsetSessionMs: "",
+          responseSessionMs: Math.round(nowPerf - sessionStartPerf),
+          rtMs: "",
+          reciprocalRt: "",
+          status: "false_start_no_stimulus"
+        });
+        showPvtFeedback("FALSE START (No Green Circle)", "#f59e0b");
+        return;
+      }
+
+      if (pvtActiveTrial.responded) return;
+      const rt = nowPerf - pvtActiveTrial.onsetPerfMs;
+
+      if (rt < FALSE_START_MS) {
+        pvtFalseStartRecords.push({
+          falseStartNumber: pvtFalseStartRecords.length + 1,
+          participantId,
+          stimulusNumber: pvtActiveTrial.stimulusNumber,
+          onsetSessionMs: pvtActiveTrial.onsetSessionMs,
+          responseSessionMs: Math.round(nowPerf - sessionStartPerf),
+          rtMs: Math.round(rt),
+          reciprocalRt: "",
+          status: "false_start_lt_100ms"
+        });
+        showPvtFeedback(`FALSE START (${Math.round(rt)} ms < 100ms)`, "#f59e0b");
+        return;
+      }
+
+      pvtActiveTrial.responded = true;
+      pvtActiveTrial.responsePerfMs = nowPerf;
+      pvtActiveTrial.responseSessionMs = Math.round(nowPerf - sessionStartPerf);
+      pvtActiveTrial.rtMs = Math.round(rt);
+      pvtActiveTrial.reciprocalRt = Number((1000 / rt).toFixed(4));
+
+      if (rt > LAPSE_THRESHOLD_MS) {
+        pvtActiveTrial.status = "lapse";
+        showPvtFeedback(`${pvtActiveTrial.rtMs} ms — LAPSE (>500ms)`, "#ef4444");
+      } else {
+        pvtActiveTrial.status = "valid";
+        showPvtFeedback(`${pvtActiveTrial.rtMs} ms (${pvtActiveTrial.reciprocalRt.toFixed(2)} 1/s)`, "#22c55e");
+      }
+
+      pvtStimulusRecords.push({ ...pvtActiveTrial });
+      pvtActiveTrial = null;
+      hidePvtStimulus();
+      scheduleNextPvtStimulus(nowPerf);
+    }
+
+    function checkPvtTimeout(nowPerf) {
+      if (!pvtActiveTrial) return;
+      if (nowPerf - pvtActiveTrial.onsetPerfMs >= PVT_RESPONSE_WINDOW_MS) {
+        pvtActiveTrial.responded = true;
+        pvtActiveTrial.rtMs = PVT_RESPONSE_WINDOW_MS;
+        pvtActiveTrial.reciprocalRt = Number((1000 / PVT_RESPONSE_WINDOW_MS).toFixed(4));
+        pvtActiveTrial.status = "lapse";
+        pvtStimulusRecords.push({ ...pvtActiveTrial });
+        pvtActiveTrial = null;
+        hidePvtStimulus();
+        showPvtFeedback("MISSED STIMULUS — LAPSE", "#ef4444");
+        scheduleNextPvtStimulus(nowPerf);
+      }
+    }
+
+    function isPointOnRoad(x, y) {
+      if (x < 320 - EFFECTIVE_HALF_ROAD || x > 2240 + EFFECTIVE_HALF_ROAD ||
+          y < 320 - EFFECTIVE_HALF_ROAD || y > 2240 + EFFECTIVE_HALF_ROAD) {
+        return false;
+      }
+      const nearV = GRID_LINES.some(gx => Math.abs(x - gx) <= EFFECTIVE_HALF_ROAD);
+      const nearH = GRID_LINES.some(gy => Math.abs(y - gy) <= EFFECTIVE_HALF_ROAD);
+      return nearV || nearH;
+    }
+
+    function getNearestRoadAxis(x, y) {
+      let minV = Infinity, bestVx = GRID_LINES[0];
+      for (const gx of GRID_LINES) {
+        const d = Math.abs(x - gx);
+        if (d < minV) { minV = d; bestVx = gx; }
+      }
+      let minH = Infinity, bestHy = GRID_LINES[0];
+      for (const gy of GRID_LINES) {
+        const d = Math.abs(y - gy);
+        if (d < minH) { minH = d; bestHy = gy; }
+      }
+      return minV < minH
+        ? { orientation: "vertical", roadCoord: bestVx }
+        : { orientation: "horizontal", roadCoord: bestHy };
+    }
+
+    function generateRandomPackagePosition() {
+      for (let attempt = 0; attempt < 40; attempt++) {
+        const isVertical = Math.random() < 0.5;
+        const line = GRID_LINES[Math.floor(Math.random() * GRID_LINES.length)];
+        const offsetAlongRoad = 380 + Math.random() * 1800;
+        const x = isVertical ? line : offsetAlongRoad;
+        const y = isVertical ? offsetAlongRoad : line;
+        const farFromCar = Math.hypot(x - car.x, y - car.y) > 260;
+        const farFromOthers = packages.every(p => Math.hypot(x - p.x, y - p.y) > 240);
+        if (farFromCar && farFromOthers) return { x, y };
+      }
+      return { x: 1600, y: 960 };
+    }
+
+    function initPackages() {
+      packages = [];
+      for (let i = 0; i < ACTIVE_PACKAGE_COUNT; i++) {
+        const pos = generateRandomPackagePosition();
+        packages.push({ id: i + 1, x: pos.x, y: pos.y });
+      }
+    }
+
+    const DRIVING_EVENT_TYPES = ["traffic_light", "pedestrian", "road_hazard", "ambulance", "roadblock"];
+    const EVENT_NOTIFICATIONS = {
+      traffic_light: "RED TRAFFIC LIGHT AHEAD!",
+      pedestrian: "PEDESTRIAN CROSSING AHEAD!",
+      road_hazard: "ROAD HAZARD AHEAD!",
+      ambulance: "AMBULANCE APPROACHING!",
+      roadblock: "ROADBLOCK AHEAD!"
+    };
+
+    function scheduleNextDrivingEvent(nowPerf) {
+      nextDrivingEventPerf = nowPerf + 8000 + Math.random() * 6000;
+    }
+
+    function trySpawnDrivingEvent(nowPerf) {
+      if (activeDrivingEvent) return;
+      if (car.speed < 50) {
+        nextDrivingEventPerf = nowPerf + 1000;
+        return;
+      }
+
+      const axis = getNearestRoadAxis(car.x, car.y);
+      let roadDirX = 0;
+      let roadDirY = 0;
+      if (axis.orientation === "vertical") roadDirY = car.vy >= 0 ? 1 : -1;
+      else roadDirX = car.vx >= 0 ? 1 : -1;
+
+      const spawnX = axis.orientation === "vertical"
+        ? axis.roadCoord
+        : Math.max(380, Math.min(2180, car.x + roadDirX * 320));
+      const spawnY = axis.orientation === "horizontal"
+        ? axis.roadCoord
+        : Math.max(380, Math.min(2180, car.y + roadDirY * 320));
+
+      if (Math.hypot(spawnX - car.x, spawnY - car.y) < 190) {
+        nextDrivingEventPerf = nowPerf + 1000;
+        return;
+      }
+
+      const type = DRIVING_EVENT_TYPES[Math.floor(Math.random() * DRIVING_EVENT_TYPES.length)];
+      drivingEventsEncountered++;
+      document.getElementById("drivingEventCountDisplay").textContent = drivingEventsEncountered;
+
+      activeDrivingEvent = {
+        eventNumber: drivingEventsEncountered,
+        type,
+        x: spawnX,
+        y: spawnY,
+        orientation: axis.orientation,
+        roadCoord: axis.roadCoord,
+        roadDirX,
+        roadDirY,
+        onsetPerf: nowPerf,
+        onsetSessionMs: Math.round(nowPerf - sessionStartPerf),
+        durationMs: 5500,
+        pedOffset: -HALF_ROAD,
+        ambDistFromCar: 340,
+        respondedAppropriately: false,
+        penalized: false
+      };
+
+      if (type === "road_hazard") {
+        if (axis.orientation === "vertical") activeDrivingEvent.x += 26;
+        else activeDrivingEvent.y += 26;
+      }
+
+      document.getElementById("roadStatusBadge").textContent = "ALERT";
+      document.getElementById("roadStatusBadge").className = "status-badge active-event";
+      document.getElementById("eventNoticeBox").textContent = EVENT_NOTIFICATIONS[type];
+      document.getElementById("eventNoticeBox").className = "alert";
+    }
+
+    function finalizeDrivingEvent(ev, nowPerf, outcomeLabel) {
+      drivingEventRecords.push({
+        participantId,
+        eventNumber: ev.eventNumber,
+        eventType: ev.type,
+        onsetSessionMs: ev.onsetSessionMs,
+        endSessionMs: Math.round(nowPerf - sessionStartPerf),
+        durationMs: Math.round(nowPerf - ev.onsetPerf),
+        outcome: outcomeLabel
+      });
+    }
+
+    function evaluateDrivingEventResponse(dt, nowPerf) {
+      if (!activeDrivingEvent) return;
+      const ev = activeDrivingEvent;
+      const age = nowPerf - ev.onsetPerf;
+      const dist = Math.hypot(car.x - ev.x, car.y - ev.y);
+
+      if (ev.type === "pedestrian") {
+        ev.pedOffset += 46 * dt;
+        if (ev.pedOffset > HALF_ROAD) ev.pedOffset = -HALF_ROAD;
+      }
+      if (ev.type === "ambulance") {
+        ev.ambDistFromCar -= 230 * dt;
+      }
+
+      if (ev.type === "traffic_light" || ev.type === "pedestrian") {
+        if (car.speed < 45 && dist < 240) ev.respondedAppropriately = true;
+        if (!ev.respondedAppropriately && !ev.penalized && dist < 45 && car.speed > 130) {
+          ev.penalized = true;
+          drivingErrorsOrCollisions++;
+        }
+      } else if (ev.type === "road_hazard") {
+        if (!ev.penalized && dist < 38) {
+          ev.penalized = true;
+          drivingErrorsOrCollisions++;
+          car.vx *= 0.3;
+          car.vy *= 0.3;
+        } else if (dist > 140 && age > 1500 && !ev.penalized) {
+          ev.respondedAppropriately = true;
+        }
+      } else if (ev.type === "ambulance") {
+        const lateralOffset = ev.orientation === "vertical"
+          ? Math.abs(car.x - ev.roadCoord)
+          : Math.abs(car.y - ev.roadCoord);
+        if (lateralOffset > 28 || car.speed < 60) ev.respondedAppropriately = true;
+      } else if (ev.type === "roadblock") {
+        if (dist < 56) {
+          car.vx = -car.vx * 0.4;
+          car.vy = -car.vy * 0.4;
+          if (!ev.penalized) {
+            ev.penalized = true;
+            drivingErrorsOrCollisions++;
+          }
+        } else if (age > 600 && dist > 150) {
+          ev.respondedAppropriately = true;
+        }
+      }
+
+      if (age >= ev.durationMs || (ev.type === "ambulance" && ev.ambDistFromCar < -340) || (ev.type !== "ambulance" && dist > 460 && age > 1800)) {
+        let outcome = "appropriate";
+        if (ev.penalized) outcome = "collision_or_violation";
+        else if (!ev.respondedAppropriately) {
+          drivingErrorsOrCollisions++;
+          outcome = "unresponsive";
+        }
+
+        finalizeDrivingEvent(ev, nowPerf, outcome);
+        activeDrivingEvent = null;
+        document.getElementById("roadStatusBadge").textContent = "NORMAL";
+        document.getElementById("roadStatusBadge").className = "status-badge";
+        document.getElementById("eventNoticeBox").textContent = "Clear road ahead.";
+        document.getElementById("eventNoticeBox").className = "";
+        scheduleNextDrivingEvent(nowPerf);
+      }
+    }
+
+    function update(dt, nowPerf) {
+      const elapsedMs = nowPerf - sessionStartPerf;
+      const remainingMs = Math.max(0, SESSION_DURATION_MS - elapsedMs);
+
+      const totalSec = Math.ceil(remainingMs / 1000);
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const secs = String(totalSec % 60).padStart(2, "0");
+      const timerEl = document.getElementById("timerDisplay");
+      timerEl.textContent = `${mins}:${secs}`;
+      timerEl.className = remainingMs <= 20000 ? "hud-value warning" : "hud-value";
+
+      if (remainingMs <= 0) {
+        endSession(nowPerf);
+        return;
+      }
+
+      if (!pvtActiveTrial && nowPerf >= nextPvtStimulusPerf && remainingMs > 1200) {
+        triggerPvtStimulus(nowPerf);
+      } else if (pvtActiveTrial) {
+        checkPvtTimeout(nowPerf);
+      }
+
+      let inputX = 0;
+      let inputY = 0;
+      if (!keys.brake) {
+        if (keys.left) inputX -= 1;
+        if (keys.right) inputX += 1;
+        if (keys.up) inputY -= 1;
+        if (keys.down) inputY += 1;
+      }
+
+      if (inputX !== 0 || inputY !== 0) {
+        const mag = Math.hypot(inputX, inputY);
+        const targetVx = (inputX / mag) * car.maxSpeed;
+        const targetVy = (inputY / mag) * car.maxSpeed;
+
+        const blend = Math.min(1, 14 * dt);
+        car.vx += (targetVx - car.vx) * blend;
+        car.vy += (targetVy - car.vy) * blend;
+
+        const targetAngle = Math.atan2(inputY, inputX);
+        let diff = targetAngle - car.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        car.angle += diff * Math.min(1, 18 * dt);
+      } else {
+        const decel = keys.brake ? car.brakeDecel : car.friction;
+        const currentSpeed = Math.hypot(car.vx, car.vy);
+        if (currentSpeed <= decel * dt) {
+          car.vx = 0;
+          car.vy = 0;
+        } else {
+          const scale = (currentSpeed - decel * dt) / currentSpeed;
+          car.vx *= scale;
+          car.vy *= scale;
+        }
+      }
+
+      car.speed = Math.hypot(car.vx, car.vy);
+      const nextX = car.x + car.vx * dt;
+      const nextY = car.y + car.vy * dt;
+
+      if (isPointOnRoad(nextX, nextY)) {
+        car.x = nextX;
+        car.y = nextY;
+      } else if (isPointOnRoad(nextX, car.y)) {
+        car.x = nextX;
+        car.vy = 0;
+      } else if (isPointOnRoad(car.x, nextY)) {
+        car.y = nextY;
+        car.vx = 0;
+      } else {
+        car.vx = 0;
+        car.vy = 0;
+      }
+
+      document.getElementById("speedDisplay").textContent = Math.round(car.speed * 0.25);
+
+      for (const pkg of packages) {
+        if (Math.hypot(car.x - pkg.x, car.y - pkg.y) < 46) {
+          packagesCollected++;
+          document.getElementById("packageDisplay").textContent = packagesCollected;
+          const newPos = generateRandomPackagePosition();
+          pkg.x = newPos.x;
+          pkg.y = newPos.y;
+        }
+      }
+
+      if (!activeDrivingEvent && nowPerf >= nextDrivingEventPerf && remainingMs > 3000) {
+        trySpawnDrivingEvent(nowPerf);
+      } else if (activeDrivingEvent) {
+        evaluateDrivingEventResponse(dt, nowPerf);
+      }
+    }
+
+    function render() {
+      const { w, h } = syncCanvasSize();
+
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.translate(Math.round(w / 2 - car.x), Math.round(h / 2 - car.y));
+
+      drawMap();
+      drawPackages();
+      if (activeDrivingEvent) drawDrivingEvent(activeDrivingEvent);
+      drawCar();
+
+      ctx.restore();
+      drawMinimap();
+    }
+
+    function drawMap() {
+      ctx.fillStyle = "#475569";
+      ctx.fillRect(320 - HALF_ROAD - 12, 320 - HALF_ROAD - 12, 1920 + ROAD_WIDTH + 24, 1920 + ROAD_WIDTH + 24);
+
+      for (let i = 0; i < GRID_LINES.length - 1; i++) {
+        for (let j = 0; j < GRID_LINES.length - 1; j++) {
+          const bx = GRID_LINES[i] + HALF_ROAD + 14;
+          const by = GRID_LINES[j] + HALF_ROAD + 14;
+          const bw = (GRID_LINES[i + 1] - GRID_LINES[i]) - ROAD_WIDTH - 28;
+          const bh = (GRID_LINES[j + 1] - GRID_LINES[j]) - ROAD_WIDTH - 28;
+          ctx.fillStyle = (i === 1 && j === 1) ? "#14532d" : "#1e293b";
+          ctx.fillRect(bx, by, bw, bh);
+          ctx.strokeStyle = "#334155";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(bx, by, bw, bh);
+        }
+      }
+
+      ctx.fillStyle = "#273244";
+      for (const gx of GRID_LINES) ctx.fillRect(gx - HALF_ROAD, 320 - HALF_ROAD, ROAD_WIDTH, 1920 + ROAD_WIDTH);
+      for (const gy of GRID_LINES) ctx.fillRect(320 - HALF_ROAD, gy - HALF_ROAD, 1920 + ROAD_WIDTH, ROAD_WIDTH);
+
+      ctx.save();
+      ctx.strokeStyle = "rgba(250, 204, 21, 0.55)";
+      ctx.lineWidth = 2.5;
+      ctx.setLineDash([22, 20]);
+      for (const gx of GRID_LINES) {
+        ctx.beginPath();
+        ctx.moveTo(gx, 320 - HALF_ROAD);
+        ctx.lineTo(gx, 2240 + HALF_ROAD);
+        ctx.stroke();
+      }
+      for (const gy of GRID_LINES) {
+        ctx.beginPath();
+        ctx.moveTo(320 - HALF_ROAD, gy);
+        ctx.lineTo(2240 + HALF_ROAD, gy);
+        ctx.stroke();
+      }
+      ctx.restore();
+
+      for (const gx of GRID_LINES) {
+        for (const gy of GRID_LINES) {
+          ctx.fillStyle = "#2f3c52";
+          ctx.fillRect(gx - HALF_ROAD, gy - HALF_ROAD, ROAD_WIDTH, ROAD_WIDTH);
+        }
+      }
+    }
+
+    function drawPackages() {
+      const pulse = 1 + Math.sin(performance.now() / 200) * 0.14;
+      for (const pkg of packages) {
+        ctx.save();
+        ctx.translate(pkg.x, pkg.y);
+        ctx.beginPath();
+        ctx.arc(0, 0, 28 * pulse, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(245, 158, 11, 0.25)";
+        ctx.fill();
+        ctx.fillStyle = "#f59e0b";
+        ctx.strokeStyle = "#fef3c7";
+        ctx.lineWidth = 2;
+        ctx.fillRect(-14, -14, 28, 28);
+        ctx.strokeRect(-14, -14, 28, 28);
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 12px sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("PKG", 0, 1);
+        ctx.restore();
+      }
+    }
+
+    function drawDrivingEvent(ev) {
+      if (ev.type === "ambulance") {
+        const ambX = ev.orientation === "vertical"
+          ? ev.roadCoord
+          : Math.max(320, Math.min(2240, car.x + ev.roadDirX * ev.ambDistFromCar));
+        const ambY = ev.orientation === "horizontal"
+          ? ev.roadCoord
+          : Math.max(320, Math.min(2240, car.y + ev.roadDirY * ev.ambDistFromCar));
+        const ambAngle = Math.atan2(-ev.roadDirY, -ev.roadDirX);
+
+        ctx.save();
+        ctx.translate(ambX, ambY);
+        ctx.rotate(ambAngle);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(-26, -14, 52, 28);
+        ctx.fillStyle = "#ef4444";
+        ctx.fillRect(-6, -4, 12, 8);
+        ctx.fillRect(-2, -8, 4, 16);
+        const flash = Math.floor(performance.now() / 110) % 2 === 0;
+        ctx.fillStyle = flash ? "#ef4444" : "#38bdf8";
+        ctx.beginPath();
+        ctx.arc(8, 0, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return;
+      }
+
+      ctx.save();
+      ctx.translate(ev.x, ev.y);
+
+      if (ev.type === "traffic_light") {
+        ctx.fillStyle = "rgba(239, 68, 68, 0.3)";
+        if (ev.orientation === "vertical") ctx.fillRect(-HALF_ROAD, -10, ROAD_WIDTH, 20);
+        else ctx.fillRect(-10, -HALF_ROAD, 20, ROAD_WIDTH);
+        ctx.fillStyle = "#090d16";
+        ctx.fillRect(-16, -40, 32, 80);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-16, -40, 32, 80);
+        ctx.beginPath();
+        ctx.arc(0, -22, 10, 0, Math.PI * 2);
+        ctx.fillStyle = "#ef4444";
+        ctx.fill();
+      } else if (ev.type === "pedestrian") {
+        ctx.fillStyle = "rgba(250, 204, 21, 0.22)";
+        if (ev.orientation === "vertical") ctx.fillRect(-HALF_ROAD, -18, ROAD_WIDTH, 36);
+        else ctx.fillRect(-18, -HALF_ROAD, 36, ROAD_WIDTH);
+        const px = ev.orientation === "vertical" ? ev.pedOffset : 0;
+        const py = ev.orientation === "horizontal" ? ev.pedOffset : 0;
+        ctx.beginPath();
+        ctx.arc(px, py, 13, 0, Math.PI * 2);
+        ctx.fillStyle = "#facc15";
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = "#0f172a";
+        ctx.stroke();
+      } else if (ev.type === "road_hazard") {
+        for (const [ox, oy] of [[-14, -14], [14, -10], [0, 14]]) {
+          ctx.beginPath();
+          ctx.arc(ox, oy, 10, 0, Math.PI * 2);
+          ctx.fillStyle = "#f97316";
+          ctx.fill();
+          ctx.strokeStyle = "#ffffff";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      } else if (ev.type === "roadblock") {
+        if (ev.orientation === "vertical") {
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(-HALF_ROAD + 4, -14, ROAD_WIDTH - 8, 28);
+          ctx.fillStyle = "#f8fafc";
+          for (let bx = -HALF_ROAD + 14; bx < HALF_ROAD - 16; bx += 26) ctx.fillRect(bx, -14, 12, 28);
+        } else {
+          ctx.fillStyle = "#ef4444";
+          ctx.fillRect(-14, -HALF_ROAD + 4, 28, ROAD_WIDTH - 8);
+          ctx.fillStyle = "#f8fafc";
+          for (let by = -HALF_ROAD + 14; by < HALF_ROAD - 16; by += 26) ctx.fillRect(-14, by, 28, 12);
+        }
+      }
+      ctx.restore();
+    }
+
+    function drawCar() {
+      ctx.save();
+      ctx.translate(car.x, car.y);
+      ctx.rotate(car.angle);
+      ctx.fillStyle = "rgba(0, 0, 0, 0.45)";
+      fillRoundedRect(ctx, -car.height / 2 + 4, -car.width / 2 + 5, car.height, car.width, 7);
+      ctx.fillStyle = "#38bdf8";
+      fillRoundedRect(ctx, -car.height / 2, -car.width / 2, car.height, car.width, 7);
+      ctx.fillStyle = "#0f172a";
+      ctx.fillRect(4, -car.width / 2 + 3, 10, car.width - 6);
+      ctx.fillRect(-16, -car.width / 2 + 4, 6, car.width - 8);
+      ctx.fillStyle = "#fef08a";
+      ctx.fillRect(car.height / 2 - 3, -car.width / 2 + 3, 3, 5);
+      ctx.fillRect(car.height / 2 - 3, car.width / 2 - 8, 3, 5);
+      ctx.fillStyle = keys.brake ? "#ff2a2a" : "#7f1d1d";
+      ctx.fillRect(-car.height / 2, -car.width / 2 + 3, 3, 5);
+      ctx.fillRect(-car.height / 2, car.width / 2 - 8, 3, 5);
+      ctx.restore();
+    }
+
+    function drawMinimap() {
+      const mw = miniCanvas.width;
+      const mh = miniCanvas.height;
+      const scale = mw / WORLD_SIZE;
+
+      miniCtx.fillStyle = "#0f172a";
+      miniCtx.fillRect(0, 0, mw, mh);
+
+      miniCtx.strokeStyle = "#475569";
+      miniCtx.lineWidth = ROAD_WIDTH * scale;
+      for (const gx of GRID_LINES) {
+        miniCtx.beginPath();
+        miniCtx.moveTo(gx * scale, 320 * scale);
+        miniCtx.lineTo(gx * scale, 2240 * scale);
+        miniCtx.stroke();
+      }
+      for (const gy of GRID_LINES) {
+        miniCtx.beginPath();
+        miniCtx.moveTo(320 * scale, gy * scale);
+        miniCtx.lineTo(2240 * scale, gy * scale);
+        miniCtx.stroke();
+      }
+
+      for (const pkg of packages) {
+        miniCtx.fillStyle = "#f59e0b";
+        miniCtx.beginPath();
+        miniCtx.arc(pkg.x * scale, pkg.y * scale, 4.5, 0, Math.PI * 2);
+        miniCtx.fill();
+      }
+
+      miniCtx.save();
+      miniCtx.translate(car.x * scale, car.y * scale);
+      miniCtx.rotate(car.angle);
+      miniCtx.fillStyle = "#38bdf8";
+      miniCtx.beginPath();
+      miniCtx.moveTo(6, 0);
+      miniCtx.lineTo(-4, -4);
+      miniCtx.lineTo(-4, 4);
+      miniCtx.closePath();
+      miniCtx.fill();
+      miniCtx.restore();
+    }
+
+    function gameLoop(nowPerf) {
+      if (gameState !== "playing") return;
+      const dt = Math.min(0.05, (nowPerf - lastFramePerf) / 1000);
+      lastFramePerf = nowPerf;
+      update(dt, nowPerf);
+      if (gameState === "playing") {
+        render();
+        requestAnimationFrame(gameLoop);
+      }
+    }
+
+    function startSession() {
+      participantId = document.getElementById("participantIdInput").value.trim() || "P01";
+      keys.up = keys.down = keys.left = keys.right = keys.brake = false;
+      if (document.activeElement) document.activeElement.blur();
+      canvas.focus();
+
+      car.x = 320;
+      car.y = 1600;
+      car.angle = -Math.PI / 2;
+      car.vx = 0;
+      car.vy = 0;
+      car.speed = 0;
+
+      packagesCollected = 0;
+      drivingEventsEncountered = 0;
+      drivingErrorsOrCollisions = 0;
+      drivingEventRecords = [];
+      activeDrivingEvent = null;
+
+      pvtActiveTrial = null;
+      pvtStimulusCounter = 0;
+      pvtStimulusRecords = [];
+      pvtFalseStartRecords = [];
+      hidePvtStimulus();
+
+      document.getElementById("packageDisplay").textContent = "0";
+      document.getElementById("drivingEventCountDisplay").textContent = "0";
+      document.getElementById("roadStatusBadge").textContent = "NORMAL";
+      document.getElementById("roadStatusBadge").className = "status-badge";
+      document.getElementById("eventNoticeBox").textContent = "Clear road ahead.";
+      document.getElementById("eventNoticeBox").className = "";
+
+      initPackages();
+      document.getElementById("startScreen").classList.add("hidden");
+      document.getElementById("resultsScreen").classList.add("hidden");
+
+      gameState = "playing";
+      sessionStartPerf = performance.now();
+      lastFramePerf = sessionStartPerf;
+      scheduleNextDrivingEvent(sessionStartPerf);
+      scheduleNextPvtStimulus(sessionStartPerf);
+
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    function endSession(nowPerf) {
+      if (pvtActiveTrial) {
+        pvtActiveTrial.status = "incomplete_end";
+        pvtStimulusRecords.push({ ...pvtActiveTrial });
+        pvtActiveTrial = null;
+        hidePvtStimulus();
+      }
+      if (activeDrivingEvent) {
+        finalizeDrivingEvent(activeDrivingEvent, nowPerf, "incomplete_end");
+        activeDrivingEvent = null;
+      }
+      gameState = "ended";
+      renderResultsScreen();
+      document.getElementById("resultsScreen").classList.remove("hidden");
+    }
+
+    function renderResultsScreen() {
+      const validStimuli = pvtStimulusRecords.filter(t => t.status === "valid" || t.status === "lapse");
+      const lapseTrials = pvtStimulusRecords.filter(t => t.status === "lapse");
+      const falseStartCount = pvtFalseStartRecords.length;
+
+      document.getElementById("sessionMetaText").textContent =
+        `Participant: ${participantId} | Session Duration: 180.0s | Total Stimuli Presented: ${pvtStimulusRecords.length}`;
+      document.getElementById("resPackages").textContent = packagesCollected;
+      document.getElementById("resDrivingEvents").textContent = drivingEventsEncountered;
+      document.getElementById("resDrivingErrors").textContent = drivingErrorsOrCollisions;
+      document.getElementById("resPvtValid").textContent = validStimuli.length;
+      document.getElementById("resPvtLapses").textContent = lapseTrials.length;
+      document.getElementById("resPvtFalseStarts").textContent = falseStartCount;
+
+      const tbody = document.getElementById("pvtMetricsBody");
+      tbody.innerHTML = "";
+      for (const metric of PVT_SEVEN_METRICS) {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${metric.name}</strong></td>
+          <td style="color:#94a3b8;">${metric.formulaNote}</td>
+          <td class="metric-val">${metric.compute(validStimuli, falseStartCount)}</td>
+        `;
+        tbody.appendChild(tr);
+      }
+    }
+
+    function triggerCsvDownload(filename, headers, rows) {
+      const csvContent = [
+        headers.join(","),
+        ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))
+      ].join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function downloadPvtCSV() {
+      const headers = [
+        "participant_id", "record_type", "stimulus_number", "stimulus_onset_ms",
+        "response_timestamp_ms", "reaction_time_ms", "reciprocal_rt_1_per_s",
+        "trial_status", "packages_collected_total", "driving_events_total", "driving_errors_total"
+      ];
+      const combinedLogs = [
+        ...pvtStimulusRecords.map(t => ({
+          sortTime: t.onsetSessionMs,
+          row: [
+            t.participantId, "stimulus", t.stimulusNumber, t.onsetSessionMs,
+            t.responseSessionMs !== null ? t.responseSessionMs : "",
+            t.rtMs !== null ? t.rtMs : "",
+            t.reciprocalRt !== null ? t.reciprocalRt : "",
+            t.status, packagesCollected, drivingEventsEncountered, drivingErrorsOrCollisions
+          ]
+        })),
+        ...pvtFalseStartRecords.map(f => ({
+          sortTime: f.responseSessionMs,
+          row: [
+            f.participantId, "false_start", f.stimulusNumber !== null ? f.stimulusNumber : "",
+            f.onsetSessionMs, f.responseSessionMs, f.rtMs, "", f.status,
+            packagesCollected, drivingEventsEncountered, drivingErrorsOrCollisions
+          ]
+        }))
+      ].sort((a, b) => a.sortTime - b.sortTime);
+
+      triggerCsvDownload(
+        `drive_decide_pvt_${participantId}_${new Date().toISOString().slice(0, 10)}.csv`,
+        headers,
+        combinedLogs.map(item => item.row)
+      );
+    }
+
+    function downloadDrivingCSV() {
+      const headers = ["participant_id", "event_number", "event_type", "onset_timestamp_ms", "end_timestamp_ms", "duration_ms", "outcome"];
+      const rows = drivingEventRecords.map(ev => [
+        ev.participantId, ev.eventNumber, ev.eventType, ev.onsetSessionMs, ev.endSessionMs, ev.durationMs, ev.outcome
+      ]);
+      triggerCsvDownload(
+        `drive_decide_events_${participantId}_${new Date().toISOString().slice(0, 10)}.csv`,
+        headers,
+        rows
+      );
+    }
+
+    document.getElementById("startBtn").addEventListener("click", startSession);
+    document.getElementById("restartBtn").addEventListener("click", startSession);
+    document.getElementById("downloadCsvBtn").addEventListener("click", downloadPvtCSV);
+    document.getElementById("downloadDrivingCsvBtn").addEventListener("click", downloadDrivingCSV);
+
+    initPackages();
+    render();
+  </script>
+</body>
+</html>
