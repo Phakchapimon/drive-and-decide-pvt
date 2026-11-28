@@ -247,7 +247,7 @@
       background: #1e293b;
       border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 18px;
-      max-width: 900px;
+      max-width: 920px;
       width: 100%;
       max-height: 92vh;
       overflow-y: auto;
@@ -256,14 +256,14 @@
     }
 
     .modal-card h1 {
-      font-size: 25px;
+      font-size: 24px;
       margin-bottom: 4px;
       color: #38bdf8;
     }
 
     .subtitle {
       color: #94a3b8;
-      font-size: 14px;
+      font-size: 13.5px;
       margin-bottom: 14px;
     }
 
@@ -338,10 +338,10 @@
       background: linear-gradient(135deg, #0284c7, #38bdf8);
       color: #0f172a;
       font-weight: 700;
-      font-size: 14px;
+      font-size: 13.5px;
       border: none;
       border-radius: 10px;
-      padding: 11px 20px;
+      padding: 10px 16px;
       cursor: pointer;
     }
 
@@ -349,20 +349,31 @@
       background: #334155;
       color: #f8fafc;
       font-weight: 600;
-      font-size: 14px;
+      font-size: 13.5px;
       border: 1px solid #475569;
       border-radius: 10px;
-      padding: 11px 18px;
+      padding: 10px 16px;
+      cursor: pointer;
+    }
+
+    .btn-restart {
+      background: rgba(34, 197, 94, 0.16);
+      color: #86efac;
+      font-weight: 700;
+      font-size: 13.5px;
+      border: 1px solid rgba(34, 197, 94, 0.45);
+      border-radius: 10px;
+      padding: 10px 18px;
       cursor: pointer;
     }
 
     .section-heading {
-      font-size: 13px;
+      font-size: 12.5px;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.06em;
       color: #38bdf8;
-      margin: 12px 0 8px;
+      margin: 14px 0 8px;
     }
 
     .summary-cards-4 {
@@ -376,27 +387,27 @@
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
 
     .metric-card {
       background: #0f172a;
       border: 1px solid rgba(148, 163, 184, 0.2);
       border-radius: 10px;
-      padding: 10px 12px;
+      padding: 9px 12px;
       text-align: center;
     }
 
     .metric-card .val {
-      font-size: 20px;
+      font-size: 19px;
       font-weight: 700;
       color: #f8fafc;
-      margin-top: 3px;
+      margin-top: 2px;
       font-variant-numeric: tabular-nums;
     }
 
     .metric-card .lbl {
-      font-size: 11px;
+      font-size: 10.5px;
       color: #94a3b8;
       text-transform: uppercase;
     }
@@ -404,15 +415,15 @@
     .pvt-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 13px;
-      margin-bottom: 16px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
       background: #0f172a;
       border-radius: 10px;
       overflow: hidden;
     }
 
     .pvt-table th, .pvt-table td {
-      padding: 7px 12px;
+      padding: 6px 12px;
       text-align: left;
       border-bottom: 1px solid rgba(148, 163, 184, 0.14);
     }
@@ -421,20 +432,31 @@
       background: rgba(30, 41, 59, 0.95);
       color: #94a3b8;
       font-weight: 600;
-      font-size: 12px;
+      font-size: 11.5px;
     }
 
     .pvt-table td.metric-val {
       font-weight: 700;
       color: #22c55e;
       font-variant-numeric: tabular-nums;
+      white-space: nowrap;
     }
 
-    .actions-row {
+    .footer-actions {
       display: flex;
-      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
       flex-wrap: wrap;
-      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid rgba(148, 163, 184, 0.18);
+    }
+
+    .download-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
     }
   </style>
 </head>
@@ -522,7 +544,7 @@
         <input type="text" id="participantIdInput" value="P01" placeholder="e.g., P01" />
       </div>
 
-      <div class="actions-row" style="justify-content: flex-start;">
+      <div class="footer-actions" style="border-top:none; padding-top:0;">
         <button id="startBtn" class="btn-primary" type="button">Start 3-Minute Session (180s)</button>
       </div>
     </div>
@@ -532,49 +554,50 @@
   <div id="resultsScreen" class="overlay-screen hidden">
     <div class="modal-card">
       <h1>Session Complete — Results Summary</h1>
-      <p class="subtitle" id="sessionMetaText">Participant: P01 | Duration: 180.0s</p>
+      <p class="subtitle" id="sessionMetaText">Participant: P01 | Session Duration: 03:00 (180.0s)</p>
 
-      <div class="section-heading">1. Session Counts</div>
+      <!-- 1. Overall Results -->
+      <div class="section-heading">1. Overall Results</div>
       <div class="summary-cards-4">
         <div class="metric-card">
-          <div class="lbl">Packages Collected</div>
-          <div class="val" id="resPackages" style="color:#f59e0b;">0</div>
-        </div>
-        <div class="metric-card">
-          <div class="lbl">Valid Stimuli (RT ≥ 100ms)</div>
+          <div class="lbl">Valid PVT Responses</div>
           <div class="val" id="resPvtValid" style="color:#22c55e;">0</div>
         </div>
         <div class="metric-card">
-          <div class="lbl">Total Lapses (RT &gt; 500ms)</div>
+          <div class="lbl">Lapses (RT &gt; 500ms)</div>
           <div class="val" id="resPvtLapses" style="color:#ef4444;">0</div>
         </div>
         <div class="metric-card">
-          <div class="lbl">Total False Starts</div>
+          <div class="lbl">False Starts</div>
           <div class="val" id="resPvtFalseStarts" style="color:#f59e0b;">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="lbl">Packages Collected</div>
+          <div class="val" id="resPackagesOverall" style="color:#38bdf8;">0</div>
         </div>
       </div>
 
-      <div class="section-heading">2. Reaction Time Summary (Milliseconds)</div>
+      <!-- 2. PVT Performance (Individual RT + 7 Required Metrics) -->
+      <div class="section-heading">2. PVT Performance (Valid Responses &amp; Seven Required Metrics)</div>
       <div class="summary-cards-3">
         <div class="metric-card">
           <div class="lbl">Average Reaction Time</div>
           <div class="val" id="resMeanRtMs" style="color:#38bdf8;">N/A</div>
         </div>
         <div class="metric-card">
-          <div class="lbl">Fastest Reaction Time</div>
+          <div class="lbl">Fastest Reaction</div>
           <div class="val" id="resFastestRtMs" style="color:#22c55e;">N/A</div>
         </div>
         <div class="metric-card">
-          <div class="lbl">Slowest Reaction Time</div>
+          <div class="lbl">Slowest Reaction</div>
           <div class="val" id="resSlowestRtMs" style="color:#f59e0b;">N/A</div>
         </div>
       </div>
 
-      <div class="section-heading">3. Seven Required PVT Metrics (Lecture Topic 06 Definitions)</div>
       <table class="pvt-table">
         <thead>
           <tr>
-            <th>Metric</th>
+            <th>Required PVT Metric</th>
             <th>Lecture Slide Formula / Definition</th>
             <th>Value</th>
           </tr>
@@ -582,9 +605,31 @@
         <tbody id="pvtMetricsBody"></tbody>
       </table>
 
-      <div class="actions-row">
-        <button id="restartBtn" class="btn-secondary" type="button">Play Again</button>
-        <button id="downloadCsvBtn" class="btn-primary" type="button">Download Recorded Session Data (.CSV)</button>
+      <!-- 3. Driving Performance -->
+      <div class="section-heading">3. Driving Performance</div>
+      <div class="summary-cards-3">
+        <div class="metric-card">
+          <div class="lbl">Packages Collected</div>
+          <div class="val" id="resPackagesDriving" style="color:#f59e0b;">0</div>
+        </div>
+        <div class="metric-card">
+          <div class="lbl">Avg Time per Package</div>
+          <div class="val" id="resAvgPackageTime" style="color:#38bdf8;">N/A</div>
+        </div>
+        <div class="metric-card">
+          <div class="lbl">Session Duration</div>
+          <div class="val" id="resSessionDuration">03:00</div>
+        </div>
+      </div>
+
+      <!-- 4. Download Data Buttons & 5. Restart Game -->
+      <div class="footer-actions">
+        <div class="download-group">
+          <button id="downloadPvtCsvBtn" class="btn-primary" type="button">PVT Raw Data (.CSV)</button>
+          <button id="downloadDrivingCsvBtn" class="btn-secondary" type="button">Driving Data (.CSV)</button>
+          <button id="downloadSummaryCsvBtn" class="btn-secondary" type="button">Full Results (.CSV)</button>
+        </div>
+        <button id="restartBtn" class="btn-restart" type="button">Restart Game</button>
       </div>
     </div>
   </div>
@@ -644,18 +689,29 @@
 
       const PVT_SEVEN_METRICS = [
         {
-          name: "1. 1/RT (Mean Reciprocal RT)",
+          key: "mean_reciprocal_rt",
+          name: "1. Mean Reciprocal RT (1/RT)",
           formulaNote: "Mean reciprocal reaction time in 1/seconds (average of 1/RT for all valid trials, RT ≥ 100 ms)",
-          compute: (validTrials) => {
+          rawValue: (validTrials) => {
+            if (!validTrials.length) return "";
+            return (validTrials.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / validTrials.length).toFixed(4);
+          },
+          format: (validTrials) => {
             if (!validTrials.length) return "N/A";
             const mean = validTrials.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / validTrials.length;
             return `${mean.toFixed(3)} 1/s`;
           }
         },
         {
-          name: "2. 1/RT500 (Mean Reciprocal RT Excl. Lapses)",
+          key: "mean_reciprocal_rt500",
+          name: "2. Mean Reciprocal RT Excl. Lapses (1/RT500)",
           formulaNote: "Mean reciprocal RT excluding lapses (RT ≤ 500 ms) in 1/seconds",
-          compute: (validTrials) => {
+          rawValue: (validTrials) => {
+            const nonLapse = validTrials.filter(t => t.rtMs <= LAPSE_THRESHOLD_MS);
+            if (!nonLapse.length) return "";
+            return (nonLapse.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / nonLapse.length).toFixed(4);
+          },
+          format: (validTrials) => {
             const nonLapse = validTrials.filter(t => t.rtMs <= LAPSE_THRESHOLD_MS);
             if (!nonLapse.length) return "N/A";
             const mean = nonLapse.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / nonLapse.length;
@@ -663,9 +719,17 @@
           }
         },
         {
-          name: "3. 1/RT Variability",
+          key: "reciprocal_rt_variability",
+          name: "3. Reciprocal RT Variability (1/RT Variability)",
           formulaNote: "Range between the 10th and 90th percentile of reciprocal RTs (in 1/seconds)",
-          compute: (validTrials) => {
+          rawValue: (validTrials) => {
+            if (!validTrials.length) return "";
+            const sortedRecips = validTrials.map(t => 1000 / t.rtMs).sort((a, b) => a - b);
+            const p10 = getPercentile(sortedRecips, 0.10);
+            const p90 = getPercentile(sortedRecips, 0.90);
+            return (p90 - p10).toFixed(4);
+          },
+          format: (validTrials) => {
             if (!validTrials.length) return "N/A";
             const sortedRecips = validTrials.map(t => 1000 / t.rtMs).sort((a, b) => a - b);
             const p10 = getPercentile(sortedRecips, 0.10);
@@ -674,27 +738,42 @@
           }
         },
         {
+          key: "false_rt_pct",
           name: "4. False RT",
           formulaNote: "Number of false responses (presses without a stimulus or RT < 100 ms) ÷ number of valid stimuli (%)",
-          compute: (validTrials, falseStartCount) => {
+          rawValue: (validTrials, falseStartCount) => {
+            if (!validTrials.length) return "";
+            return ((falseStartCount / validTrials.length) * 100).toFixed(2);
+          },
+          format: (validTrials, falseStartCount) => {
             if (!validTrials.length) return "N/A";
             const pct = (falseStartCount / validTrials.length) * 100;
             return `${pct.toFixed(1)}% (${falseStartCount}/${validTrials.length})`;
           }
         },
         {
+          key: "lapses_count",
           name: "5. Lapses",
-          formulaNote: "Number or proportion of responses with RT > 500 ms (including unresponded timeouts)",
-          compute: (validTrials) => {
+          formulaNote: "Number and proportion of responses with RT > 500 ms (including unresponded timeouts)",
+          rawValue: (validTrials) => validTrials.filter(t => t.rtMs > LAPSE_THRESHOLD_MS || t.status === "lapse").length,
+          format: (validTrials) => {
             const lapseCount = validTrials.filter(t => t.rtMs > LAPSE_THRESHOLD_MS || t.status === "lapse").length;
             const pct = validTrials.length ? ((lapseCount / validTrials.length) * 100).toFixed(1) : "0.0";
             return `${lapseCount} (${pct}%)`;
           }
         },
         {
+          key: "fastest_10_pct_1_per_s",
           name: "6. Fastest 10%",
           formulaNote: "Mean reciprocal of the fastest 10% of RTs in 1/seconds",
-          compute: (validTrials) => {
+          rawValue: (validTrials) => {
+            if (!validTrials.length) return "";
+            const sortedAsc = [...validTrials].sort((a, b) => a.rtMs - b.rtMs);
+            const k = Math.max(1, Math.ceil(sortedAsc.length * 0.10));
+            const fastest = sortedAsc.slice(0, k);
+            return (fastest.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / fastest.length).toFixed(4);
+          },
+          format: (validTrials) => {
             if (!validTrials.length) return "N/A";
             const sortedAsc = [...validTrials].sort((a, b) => a.rtMs - b.rtMs);
             const k = Math.max(1, Math.ceil(sortedAsc.length * 0.10));
@@ -704,9 +783,17 @@
           }
         },
         {
+          key: "slowest_10_pct_1_per_s",
           name: "7. Slowest 10%",
           formulaNote: "Mean reciprocal of the slowest 10% of RTs in 1/seconds",
-          compute: (validTrials) => {
+          rawValue: (validTrials) => {
+            if (!validTrials.length) return "";
+            const sortedDesc = [...validTrials].sort((a, b) => b.rtMs - a.rtMs);
+            const k = Math.max(1, Math.ceil(sortedDesc.length * 0.10));
+            const slowest = sortedDesc.slice(0, k);
+            return (slowest.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / slowest.length).toFixed(4);
+          },
+          format: (validTrials) => {
             if (!validTrials.length) return "N/A";
             const sortedDesc = [...validTrials].sort((a, b) => b.rtMs - a.rtMs);
             const k = Math.max(1, Math.ceil(sortedDesc.length * 0.10));
@@ -770,6 +857,7 @@
       let packages = [];
       let pickupBursts = [];
       let packagesCollected = 0;
+      let lastPickupSessionMs = 0;
       let packageEventRecords = [];
 
       let pvtActiveTrial = null;
@@ -1065,11 +1153,16 @@
             pickupBursts.push({ x: pkg.x, y: pkg.y, startPerf: nowPerf, durationMs: 360 });
             playPickupChime();
 
+            const collectedMs = Math.round(nowPerf - sessionStartPerf);
+            const intervalMs = collectedMs - lastPickupSessionMs;
+            lastPickupSessionMs = collectedMs;
+
             packagesCollected++;
             packageEventRecords.push({
               participantId,
               packageNumber: packagesCollected,
-              collectedSessionMs: Math.round(nowPerf - sessionStartPerf),
+              collectedSessionMs: collectedMs,
+              intervalSinceLastMs: intervalMs,
               worldX: Math.round(pkg.x),
               worldY: Math.round(pkg.y)
             });
@@ -1303,6 +1396,7 @@
         car.speed = 0;
 
         packagesCollected = 0;
+        lastPickupSessionMs = 0;
         packageEventRecords = [];
         pvtActiveTrial = null;
         pvtStimulusCounter = 0;
@@ -1337,33 +1431,45 @@
         document.getElementById("resultsScreen").classList.remove("hidden");
       }
 
-      function renderResultsScreen() {
+      function getSummaryStats() {
         const validStimuli = pvtStimulusRecords.filter(t => t.status === "valid" || t.status === "lapse");
         const lapseTrials = pvtStimulusRecords.filter(t => t.status === "lapse");
         const falseStartCount = pvtFalseStartRecords.length;
 
+        const rts = validStimuli.map(t => t.rtMs);
+        const meanRtMs = rts.length ? (rts.reduce((a, b) => a + b, 0) / rts.length) : null;
+        const fastestRtMs = rts.length ? Math.min(...rts) : null;
+        const slowestRtMs = rts.length ? Math.max(...rts) : null;
+
+        return {
+          validStimuli,
+          lapseTrials,
+          falseStartCount,
+          meanRtMs,
+          fastestRtMs,
+          slowestRtMs
+        };
+      }
+
+      function renderResultsScreen() {
+        const stats = getSummaryStats();
+
         document.getElementById("sessionMetaText").textContent =
-          `Participant: ${participantId} | Session Duration: 180.0s | Total Stimuli Presented: ${pvtStimulusRecords.length}`;
-        document.getElementById("resPackages").textContent = packagesCollected;
-        document.getElementById("resPvtValid").textContent = validStimuli.length;
-        document.getElementById("resPvtLapses").textContent = lapseTrials.length;
-        document.getElementById("resPvtFalseStarts").textContent = falseStartCount;
+          `Participant: ${participantId} | Session Duration: 03:00 (180.0s) | Total Stimuli Presented: ${pvtStimulusRecords.length}`;
 
-        // Raw Reaction Time Summary (ms): Average, Fastest, Slowest
-        if (validStimuli.length > 0) {
-          const rts = validStimuli.map(t => t.rtMs);
-          const meanRt = rts.reduce((sum, val) => sum + val, 0) / rts.length;
-          const fastestRt = Math.min(...rts);
-          const slowestRt = Math.max(...rts);
+        // 1. Overall Results
+        document.getElementById("resPvtValid").textContent = stats.validStimuli.length;
+        document.getElementById("resPvtLapses").textContent = stats.lapseTrials.length;
+        document.getElementById("resPvtFalseStarts").textContent = stats.falseStartCount;
+        document.getElementById("resPackagesOverall").textContent = packagesCollected;
 
-          document.getElementById("resMeanRtMs").textContent = `${meanRt.toFixed(1)} ms`;
-          document.getElementById("resFastestRtMs").textContent = `${fastestRt} ms`;
-          document.getElementById("resSlowestRtMs").textContent = `${slowestRt} ms`;
-        } else {
-          document.getElementById("resMeanRtMs").textContent = "N/A";
-          document.getElementById("resFastestRtMs").textContent = "N/A";
-          document.getElementById("resSlowestRtMs").textContent = "N/A";
-        }
+        // 2. PVT Performance (Individual RT + 7 Required Metrics)
+        document.getElementById("resMeanRtMs").textContent =
+          stats.meanRtMs !== null ? `${stats.meanRtMs.toFixed(1)} ms` : "N/A";
+        document.getElementById("resFastestRtMs").textContent =
+          stats.fastestRtMs !== null ? `${stats.fastestRtMs} ms` : "N/A";
+        document.getElementById("resSlowestRtMs").textContent =
+          stats.slowestRtMs !== null ? `${stats.slowestRtMs} ms` : "N/A";
 
         const tbody = document.getElementById("pvtMetricsBody");
         tbody.innerHTML = "";
@@ -1372,89 +1478,19 @@
           tr.innerHTML = `
             <td><strong>${metric.name}</strong></td>
             <td style="color:#94a3b8;">${metric.formulaNote}</td>
-            <td class="metric-val">${metric.compute(validStimuli, falseStartCount)}</td>
+            <td class="metric-val">${metric.format(stats.validStimuli, stats.falseStartCount)}</td>
           `;
           tbody.appendChild(tr);
         }
+
+        // 3. Driving Performance
+        document.getElementById("resPackagesDriving").textContent = packagesCollected;
+        document.getElementById("resAvgPackageTime").textContent =
+          packagesCollected > 0 ? `${(180 / packagesCollected).toFixed(1)} s` : "N/A";
+        document.getElementById("resSessionDuration").textContent = "03:00";
       }
 
-      function downloadSessionCSV() {
-        const validStimuli = pvtStimulusRecords.filter(t => t.status === "valid" || t.status === "lapse");
-        const rts = validStimuli.map(t => t.rtMs);
-        const meanRtSummary = rts.length ? (rts.reduce((a, b) => a + b, 0) / rts.length).toFixed(1) : "";
-        const fastestRtSummary = rts.length ? Math.min(...rts) : "";
-        const slowestRtSummary = rts.length ? Math.max(...rts) : "";
-
-        const headers = [
-          "participant_id",
-          "event_type",
-          "event_number",
-          "stimulus_onset_ms",
-          "event_timestamp_ms",
-          "reaction_time_ms",
-          "reciprocal_rt_1_per_s",
-          "trial_status",
-          "packages_collected_total",
-          "session_mean_rt_ms",
-          "session_fastest_rt_ms",
-          "session_slowest_rt_ms"
-        ];
-
-        const combinedLogs = [
-          ...pvtStimulusRecords.map(t => ({
-            sortTime: t.onsetSessionMs,
-            row: [
-              t.participantId,
-              "pvt_stimulus",
-              t.stimulusNumber,
-              t.onsetSessionMs,
-              t.responseSessionMs !== null ? t.responseSessionMs : "",
-              t.rtMs !== null ? t.rtMs : "",
-              t.reciprocalRt !== null ? t.reciprocalRt : "",
-              t.status,
-              packagesCollected,
-              meanRtSummary,
-              fastestRtSummary,
-              slowestRtSummary
-            ]
-          })),
-          ...pvtFalseStartRecords.map(f => ({
-            sortTime: f.responseSessionMs,
-            row: [
-              f.participantId,
-              "pvt_false_start",
-              f.stimulusNumber !== null ? f.stimulusNumber : "",
-              f.onsetSessionMs,
-              f.responseSessionMs,
-              f.rtMs,
-              "",
-              f.status,
-              packagesCollected,
-              meanRtSummary,
-              fastestRtSummary,
-              slowestRtSummary
-            ]
-          })),
-          ...packageEventRecords.map(p => ({
-            sortTime: p.collectedSessionMs,
-            row: [
-              p.participantId,
-              "package_collected",
-              p.packageNumber,
-              "",
-              p.collectedSessionMs,
-              "",
-              "",
-              `collected_at_${p.worldX}_${p.worldY}`,
-              packagesCollected,
-              meanRtSummary,
-              fastestRtSummary,
-              slowestRtSummary
-            ]
-          }))
-        ].sort((a, b) => a.sortTime - b.sortTime);
-
-        const rows = combinedLogs.map(item => item.row);
+      function triggerCsvDownload(filename, headers, rows) {
         const csvContent = [
           headers.join(","),
           ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))
@@ -1464,16 +1500,131 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
         a.href = url;
-        a.download = `drive_decide_pvt_${participantId}_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = filename;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
       }
 
+      // Download 1: PVT Raw Data (.CSV)
+      function downloadPvtRawCSV() {
+        const headers = [
+          "participant_id",
+          "record_type",
+          "stimulus_number",
+          "stimulus_onset_ms",
+          "response_timestamp_ms",
+          "reaction_time_ms",
+          "reciprocal_rt_1_per_s",
+          "is_lapse",
+          "is_false_start",
+          "trial_status"
+        ];
+
+        const logs = [
+          ...pvtStimulusRecords.map(t => ({
+            sortTime: t.onsetSessionMs,
+            row: [
+              t.participantId,
+              "stimulus",
+              t.stimulusNumber,
+              t.onsetSessionMs,
+              t.responseSessionMs !== null ? t.responseSessionMs : "",
+              t.rtMs !== null ? t.rtMs : "",
+              t.reciprocalRt !== null ? t.reciprocalRt : "",
+              t.status === "lapse" ? 1 : 0,
+              0,
+              t.status
+            ]
+          })),
+          ...pvtFalseStartRecords.map(f => ({
+            sortTime: f.responseSessionMs,
+            row: [
+              f.participantId,
+              "false_start",
+              f.stimulusNumber !== null ? f.stimulusNumber : "",
+              f.onsetSessionMs,
+              f.responseSessionMs,
+              f.rtMs,
+              "",
+              0,
+              1,
+              f.status
+            ]
+          }))
+        ].sort((a, b) => a.sortTime - b.sortTime);
+
+        const dateStr = new Date().toISOString().slice(0, 10);
+        triggerCsvDownload(`pvt_raw_data_${participantId}_${dateStr}.csv`, headers, logs.map(l => l.row));
+      }
+
+      // Download 2: Driving Data (.CSV)
+      function downloadDrivingCSV() {
+        const headers = [
+          "participant_id",
+          "package_number",
+          "collected_timestamp_ms",
+          "interval_since_last_pickup_ms",
+          "package_world_x",
+          "package_world_y"
+        ];
+
+        const rows = packageEventRecords.map(p => [
+          p.participantId,
+          p.packageNumber,
+          p.collectedSessionMs,
+          p.intervalSinceLastMs,
+          p.worldX,
+          p.worldY
+        ]);
+
+        const dateStr = new Date().toISOString().slice(0, 10);
+        triggerCsvDownload(`driving_data_${participantId}_${dateStr}.csv`, headers, rows);
+      }
+
+      // Download 3: Full Results Summary (.CSV)
+      function downloadFullSummaryCSV() {
+        const stats = getSummaryStats();
+        const headers = [
+          "participant_id",
+          "session_duration_s",
+          "total_stimuli_presented",
+          "valid_pvt_responses",
+          "total_lapses",
+          "total_false_starts",
+          "average_rt_ms",
+          "fastest_rt_ms",
+          "slowest_rt_ms",
+          ...PVT_SEVEN_METRICS.map(m => m.key),
+          "packages_collected",
+          "avg_seconds_per_package"
+        ];
+
+        const row = [
+          participantId,
+          180,
+          pvtStimulusRecords.length,
+          stats.validStimuli.length,
+          stats.lapseTrials.length,
+          stats.falseStartCount,
+          stats.meanRtMs !== null ? stats.meanRtMs.toFixed(1) : "",
+          stats.fastestRtMs !== null ? stats.fastestRtMs : "",
+          stats.slowestRtMs !== null ? stats.slowestRtMs : "",
+          ...PVT_SEVEN_METRICS.map(m => m.rawValue(stats.validStimuli, stats.falseStartCount)),
+          packagesCollected,
+          packagesCollected > 0 ? (180 / packagesCollected).toFixed(2) : ""
+        ];
+
+        const dateStr = new Date().toISOString().slice(0, 10);
+        triggerCsvDownload(`full_results_summary_${participantId}_${dateStr}.csv`, headers, [row]);
+      }
+
       document.getElementById("startBtn").addEventListener("click", startSession);
       document.getElementById("restartBtn").addEventListener("click", startSession);
-      document.getElementById("downloadCsvBtn").addEventListener("click", downloadSessionCSV);
+      document.getElementById("downloadPvtCsvBtn").addEventListener("click", downloadPvtRawCSV);
+      document.getElementById("downloadDrivingCsvBtn").addEventListener("click", downloadDrivingCSV);
+      document.getElementById("downloadSummaryCsvBtn").addEventListener("click", downloadFullSummaryCSV);
 
       initPackages();
       render();
