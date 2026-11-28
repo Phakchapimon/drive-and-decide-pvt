@@ -42,6 +42,7 @@
       z-index: 10;
     }
 
+    /* Top-Left Minimap */
     #minimapContainer {
       top: 16px;
       left: 16px;
@@ -74,14 +75,15 @@
       margin-right: 4px;
     }
 
+    /* Top-Center Timer & Package Counter */
     #topHud {
       top: 16px;
       left: 50%;
       transform: translateX(-50%);
       display: flex;
       align-items: center;
-      gap: 20px;
-      padding: 12px 22px;
+      gap: 24px;
+      padding: 12px 26px;
     }
 
     .hud-stat {
@@ -113,60 +115,14 @@
       background: rgba(148, 163, 184, 0.25);
     }
 
-    #eventHud {
-      top: 16px;
-      right: 16px;
-      width: 285px;
-    }
-
-    .event-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 8px;
-    }
-
-    .status-badge {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      background: rgba(56, 189, 248, 0.16);
-      color: #38bdf8;
-      border: 1px solid rgba(56, 189, 248, 0.35);
-    }
-
-    .status-badge.active-event {
-      background: rgba(245, 158, 11, 0.25);
-      color: #fde68a;
-      border-color: rgba(245, 158, 11, 0.65);
-    }
-
-    #eventNoticeBox {
-      font-size: 13px;
-      font-weight: 700;
-      color: #f8fafc;
-      padding: 10px 12px;
-      border-radius: 8px;
-      background: rgba(255, 255, 255, 0.06);
-      min-height: 40px;
-      display: flex;
-      align-items: center;
-      border-left: 3px solid #38bdf8;
-    }
-
-    #eventNoticeBox.alert {
-      background: rgba(245, 158, 11, 0.18);
-      border-left-color: #f59e0b;
-    }
-
+    /* Primary PVT Vigilance Stimulus Housing */
     #pvtBeaconContainer {
       position: fixed;
       top: 96px;
       left: 50%;
       transform: translateX(-50%);
-      width: 106px;
-      height: 106px;
+      width: 112px;
+      height: 112px;
       border-radius: 50%;
       background: rgba(15, 23, 42, 0.92);
       border: 2px solid rgba(148, 163, 184, 0.35);
@@ -179,8 +135,8 @@
     }
 
     #pvtStimulusCircle {
-      width: 66px;
-      height: 66px;
+      width: 70px;
+      height: 70px;
       border-radius: 50%;
       background: #22c55e;
       box-shadow: 0 0 26px #22c55e, 0 0 52px rgba(34, 197, 94, 0.75);
@@ -196,7 +152,7 @@
 
     #pvtFeedbackTag {
       position: fixed;
-      top: 210px;
+      top: 216px;
       left: 50%;
       transform: translateX(-50%);
       font-size: 12px;
@@ -214,6 +170,7 @@
 
     #pvtFeedbackTag.show { opacity: 1; }
 
+    /* Bottom-Left Speed & Controls */
     #bottomHud {
       bottom: 16px;
       left: 16px;
@@ -266,6 +223,7 @@
       color: #0f172a;
     }
 
+    /* Overlay Screens */
     .overlay-screen {
       position: fixed;
       inset: 0;
@@ -284,7 +242,7 @@
       background: #1e293b;
       border: 1px solid rgba(148, 163, 184, 0.25);
       border-radius: 18px;
-      max-width: 920px;
+      max-width: 880px;
       width: 100%;
       max-height: 92vh;
       overflow-y: auto;
@@ -328,7 +286,7 @@
       padding-left: 18px;
       font-size: 13px;
       color: #94a3b8;
-      line-height: 1.52;
+      line-height: 1.55;
     }
 
     .controls-table {
@@ -339,7 +297,7 @@
     }
 
     .controls-table td {
-      padding: 4px 6px;
+      padding: 5px 6px;
       border-bottom: 1px solid rgba(148, 163, 184, 0.12);
       color: #cbd5e1;
     }
@@ -402,9 +360,9 @@
       margin: 14px 0 8px;
     }
 
-    .summary-cards {
+    .summary-cards-4 {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 10px;
       margin-bottom: 14px;
     }
@@ -472,6 +430,7 @@
 
   <canvas id="gameCanvas" tabindex="0"></canvas>
 
+  <!-- Top-Left Minimap -->
   <div id="minimapContainer" class="hud-panel">
     <canvas id="minimapCanvas" width="165" height="165"></canvas>
     <div class="minimap-legend">
@@ -480,6 +439,7 @@
     </div>
   </div>
 
+  <!-- Top-Center Timer & Package Counter -->
   <div id="topHud" class="hud-panel">
     <div class="hud-stat">
       <span class="hud-label">Time Left</span>
@@ -487,29 +447,18 @@
     </div>
     <div class="hud-divider"></div>
     <div class="hud-stat">
-      <span class="hud-label">Packages</span>
+      <span class="hud-label">Packages Collected</span>
       <span id="packageDisplay" class="hud-value" style="color:#f59e0b;">0</span>
     </div>
-    <div class="hud-divider"></div>
-    <div class="hud-stat">
-      <span class="hud-label">Driving Events</span>
-      <span id="drivingEventCountDisplay" class="hud-value" style="color:#a855f7;">0</span>
-    </div>
   </div>
 
-  <div id="eventHud" class="hud-panel">
-    <div class="event-header">
-      <span class="hud-label">Road Condition</span>
-      <span id="roadStatusBadge" class="status-badge">NORMAL</span>
-    </div>
-    <div id="eventNoticeBox">Clear road ahead.</div>
-  </div>
-
+  <!-- Primary PVT Vigilance Stimulus Housing -->
   <div id="pvtBeaconContainer" aria-label="Vigilance Stimulus Indicator">
     <div id="pvtStimulusCircle"></div>
   </div>
   <div id="pvtFeedbackTag"></div>
 
+  <!-- Bottom-Left Speed & Controls -->
   <div id="bottomHud" class="hud-panel">
     <div>
       <span class="hud-label">Speed</span>
@@ -517,10 +466,11 @@
     </div>
     <div class="hud-divider"></div>
     <div>
-      <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Drive &nbsp; <kbd>B</kbd> Brake &nbsp; | &nbsp; <kbd>Space</kbd> Green Circle ONLY
+      <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Drive &nbsp; <kbd>B</kbd> Brake &nbsp; | &nbsp; <kbd>Space</kbd> Green Circle Vigilance Signal
     </div>
   </div>
 
+  <!-- Bottom-Right Touch / Mouse D-Pad -->
   <div id="dpadHud" class="hud-panel" aria-label="On-screen driving controls">
     <div></div>
     <button type="button" class="dpad-btn" data-dir="up">↑</button>
@@ -530,33 +480,27 @@
     <button type="button" class="dpad-btn" data-dir="right">→</button>
   </div>
 
+  <!-- Start Screen Modal -->
   <div id="startScreen" class="overlay-screen">
     <div class="modal-card">
       <h1>Drive & Decide PVT — 3-Minute Driving Vigilance Game</h1>
-      <p class="subtitle">Collect as many packages as possible in 180 seconds while responding to road events and the green vigilance signal.</p>
+      <p class="subtitle">Collect as many yellow packages as possible in 180 seconds while responding immediately whenever the green vigilance light turns on.</p>
 
       <div class="grid-2">
         <div class="info-box">
-          <h3>Separated Controls (No Key Overlap)</h3>
+          <h3>Controls</h3>
           <table class="controls-table">
-            <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd></td><td>Drive directly Up, Down, Left, or Right (release to stop)</td></tr>
-            <tr><td><kbd>B</kbd></td><td>Quick emergency brake for the car</td></tr>
-            <tr><td><kbd>Spacebar</kbd></td><td><strong>PVT Response ONLY</strong> — press when green circle lights up</td></tr>
+            <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> / <kbd>WASD</kbd></td><td>Drive along the road network (release to stop)</td></tr>
+            <tr><td><kbd>B</kbd></td><td>Quick brake</td></tr>
+            <tr><td><kbd>Spacebar</kbd></td><td><strong>PVT Response ONLY</strong> — press as fast as possible when the green circle lights up</td></tr>
           </table>
-          <ul style="margin-top: 8px;">
-            <li>Drive toward yellow packages shown on the <strong>top-left minimap</strong>. Each collected package spawns a new one elsewhere.</li>
-          </ul>
         </div>
 
         <div class="info-box">
-          <h3>Road Events & Primary Vigilance Task</h3>
+          <h3>Two Continuous Tasks</h3>
           <ul>
-            <li><strong>1. Red Traffic Light:</strong> Stop before the intersection line.</li>
-            <li><strong>2. Pedestrian Crossing:</strong> Stop or wait until clear.</li>
-            <li><strong>3. Road Hazard:</strong> Move around the obstacle cones.</li>
-            <li><strong>4. Ambulance Approaching:</strong> Move aside to let it pass.</li>
-            <li><strong>5. Roadblock:</strong> Take another road around the barrier.</li>
-            <li style="margin-top:6px; color:#86efac;"><strong>Primary PVT Vigilance Signal:</strong> Whenever the <strong>green circle</strong> lights up at the top center, press <kbd>Spacebar</kbd> as fast as possible!</li>
+            <li><strong>1. Package Delivery (Tracking Task):</strong> Follow the <strong>top-left minimap</strong> to drive over yellow packages. Each collected package immediately spawns a new one elsewhere on the road grid.</li>
+            <li style="margin-top:6px; color:#86efac;"><strong>2. Green Light Vigilance (Primary PVT Task):</strong> Watch the top-center circle. As soon as it turns <strong>green</strong>, press <kbd>Spacebar</kbd> immediately! Do not press before it lights up.</li>
           </ul>
         </div>
       </div>
@@ -572,29 +516,18 @@
     </div>
   </div>
 
+  <!-- Results Screen Modal -->
   <div id="resultsScreen" class="overlay-screen hidden">
     <div class="modal-card">
       <h1>Session Complete — Results Summary</h1>
       <p class="subtitle" id="sessionMetaText">Participant: P01 | Duration: 180.0s</p>
 
-      <div class="section-heading">1. Driving Gameplay Results (Separate from PVT)</div>
-      <div class="summary-cards">
+      <div class="section-heading">1. Session Counts</div>
+      <div class="summary-cards-4">
         <div class="metric-card">
           <div class="lbl">Packages Collected</div>
           <div class="val" id="resPackages" style="color:#f59e0b;">0</div>
         </div>
-        <div class="metric-card">
-          <div class="lbl">Driving Events Encountered</div>
-          <div class="val" id="resDrivingEvents" style="color:#a855f7;">0</div>
-        </div>
-        <div class="metric-card">
-          <div class="lbl">Incorrect / Collisions</div>
-          <div class="val" id="resDrivingErrors" style="color:#ef4444;">0</div>
-        </div>
-      </div>
-
-      <div class="section-heading">2. Primary Vigilance Test (PVT) Counts</div>
-      <div class="summary-cards">
         <div class="metric-card">
           <div class="lbl">Valid Stimuli (RT ≥ 100ms)</div>
           <div class="val" id="resPvtValid" style="color:#22c55e;">0</div>
@@ -609,7 +542,7 @@
         </div>
       </div>
 
-      <div class="section-heading">3. Seven Required PVT Metrics (Lecture Topic 06 Definitions)</div>
+      <div class="section-heading">2. Seven Required PVT Metrics (Lecture Topic 06 Definitions)</div>
       <table class="pvt-table">
         <thead>
           <tr>
@@ -623,8 +556,7 @@
 
       <div class="actions-row">
         <button id="restartBtn" class="btn-secondary" type="button">Play Again</button>
-        <button id="downloadDrivingCsvBtn" class="btn-secondary" type="button">Download Driving Events (.CSV)</button>
-        <button id="downloadCsvBtn" class="btn-primary" type="button">Download Raw PVT Data (.CSV)</button>
+        <button id="downloadCsvBtn" class="btn-primary" type="button">Download Raw PVT & Package Data (.CSV)</button>
       </div>
     </div>
   </div>
@@ -784,12 +716,6 @@
       const ACTIVE_PACKAGE_COUNT = 3;
       let packages = [];
       let packagesCollected = 0;
-
-      let activeDrivingEvent = null;
-      let nextDrivingEventPerf = 0;
-      let drivingEventsEncountered = 0;
-      let drivingErrorsOrCollisions = 0;
-      let drivingEventRecords = [];
 
       let pvtActiveTrial = null;
       let nextPvtStimulusPerf = 0;
@@ -965,8 +891,8 @@
           if (d < minH) { minH = d; bestHy = gy; }
         }
         return minV < minH
-          ? { orientation: "vertical", roadCoord: bestVx, dist: minV }
-          : { orientation: "horizontal", roadCoord: bestHy, dist: minH };
+          ? { orientation: "vertical", roadCoord: bestVx }
+          : { orientation: "horizontal", roadCoord: bestHy };
       }
 
       function generateRandomPackagePosition() {
@@ -991,156 +917,6 @@
         }
       }
 
-      const DRIVING_EVENT_TYPES = ["traffic_light", "pedestrian", "road_hazard", "ambulance", "roadblock"];
-      const EVENT_NOTIFICATIONS = {
-        traffic_light: "RED TRAFFIC LIGHT AHEAD!",
-        pedestrian: "PEDESTRIAN CROSSING AHEAD!",
-        road_hazard: "ROAD HAZARD AHEAD!",
-        ambulance: "AMBULANCE APPROACHING!",
-        roadblock: "ROADBLOCK AHEAD!"
-      };
-
-      function scheduleNextDrivingEvent(nowPerf) {
-        nextDrivingEventPerf = nowPerf + 8000 + Math.random() * 6000;
-      }
-
-      function trySpawnDrivingEvent(nowPerf) {
-        if (activeDrivingEvent) return;
-        if (car.speed < 50) {
-          nextDrivingEventPerf = nowPerf + 1000;
-          return;
-        }
-
-        const axis = getNearestRoadAxis(car.x, car.y);
-        let roadDirX = 0;
-        let roadDirY = 0;
-        if (axis.orientation === "vertical") roadDirY = car.vy >= 0 ? 1 : -1;
-        else roadDirX = car.vx >= 0 ? 1 : -1;
-
-        const spawnX = axis.orientation === "vertical"
-          ? axis.roadCoord
-          : Math.max(380, Math.min(2180, car.x + roadDirX * 320));
-        const spawnY = axis.orientation === "horizontal"
-          ? axis.roadCoord
-          : Math.max(380, Math.min(2180, car.y + roadDirY * 320));
-
-        if (Math.hypot(spawnX - car.x, spawnY - car.y) < 190) {
-          nextDrivingEventPerf = nowPerf + 1000;
-          return;
-        }
-
-        const type = DRIVING_EVENT_TYPES[Math.floor(Math.random() * DRIVING_EVENT_TYPES.length)];
-        drivingEventsEncountered++;
-        document.getElementById("drivingEventCountDisplay").textContent = drivingEventsEncountered;
-
-        activeDrivingEvent = {
-          eventNumber: drivingEventsEncountered,
-          type,
-          x: spawnX,
-          y: spawnY,
-          orientation: axis.orientation,
-          roadCoord: axis.roadCoord,
-          roadDirX,
-          roadDirY,
-          onsetPerf: nowPerf,
-          onsetSessionMs: Math.round(nowPerf - sessionStartPerf),
-          durationMs: 5500,
-          pedOffset: -HALF_ROAD,
-          ambDistFromCar: 340,
-          respondedAppropriately: false,
-          penalized: false
-        };
-
-        if (type === "road_hazard") {
-          if (axis.orientation === "vertical") activeDrivingEvent.x += 26;
-          else activeDrivingEvent.y += 26;
-        }
-
-        document.getElementById("roadStatusBadge").textContent = "ALERT";
-        document.getElementById("roadStatusBadge").className = "status-badge active-event";
-        document.getElementById("eventNoticeBox").textContent = EVENT_NOTIFICATIONS[type];
-        document.getElementById("eventNoticeBox").className = "alert";
-      }
-
-      function finalizeDrivingEvent(ev, nowPerf, outcomeLabel) {
-        drivingEventRecords.push({
-          participantId,
-          eventNumber: ev.eventNumber,
-          eventType: ev.type,
-          onsetSessionMs: ev.onsetSessionMs,
-          endSessionMs: Math.round(nowPerf - sessionStartPerf),
-          durationMs: Math.round(nowPerf - ev.onsetPerf),
-          outcome: outcomeLabel
-        });
-      }
-
-      function evaluateDrivingEventResponse(dt, nowPerf) {
-        if (!activeDrivingEvent) return;
-        const ev = activeDrivingEvent;
-        const age = nowPerf - ev.onsetPerf;
-        const dist = Math.hypot(car.x - ev.x, car.y - ev.y);
-
-        if (ev.type === "pedestrian") {
-          ev.pedOffset += 46 * dt;
-          if (ev.pedOffset > HALF_ROAD) ev.pedOffset = -HALF_ROAD;
-        }
-        if (ev.type === "ambulance") {
-          ev.ambDistFromCar -= 230 * dt;
-        }
-
-        if (ev.type === "traffic_light" || ev.type === "pedestrian") {
-          if (car.speed < 45 && dist < 240) ev.respondedAppropriately = true;
-          if (!ev.respondedAppropriately && !ev.penalized && dist < 45 && car.speed > 130) {
-            ev.penalized = true;
-            drivingErrorsOrCollisions++;
-          }
-        } else if (ev.type === "road_hazard") {
-          if (!ev.penalized && dist < 38) {
-            ev.penalized = true;
-            drivingErrorsOrCollisions++;
-            car.vx *= 0.3;
-            car.vy *= 0.3;
-          } else if (dist > 140 && age > 1500 && !ev.penalized) {
-            ev.respondedAppropriately = true;
-          }
-        } else if (ev.type === "ambulance") {
-          const lateralOffset = ev.orientation === "vertical"
-            ? Math.abs(car.x - ev.roadCoord)
-            : Math.abs(car.y - ev.roadCoord);
-          if (lateralOffset > 28 || car.speed < 60) ev.respondedAppropriately = true;
-        } else if (ev.type === "roadblock") {
-          if (dist < 56) {
-            car.vx = -car.vx * 0.4;
-            car.vy = -car.vy * 0.4;
-            if (!ev.penalized) {
-              ev.penalized = true;
-              drivingErrorsOrCollisions++;
-            }
-          } else if (age > 600 && dist > 150) {
-            ev.respondedAppropriately = true;
-          }
-        }
-
-        if (age >= ev.durationMs ||
-            (ev.type === "ambulance" && ev.ambDistFromCar < -340) ||
-            (ev.type !== "ambulance" && dist > 460 && age > 1800)) {
-          let outcome = "appropriate";
-          if (ev.penalized) outcome = "collision_or_violation";
-          else if (!ev.respondedAppropriately) {
-            drivingErrorsOrCollisions++;
-            outcome = "unresponsive";
-          }
-
-          finalizeDrivingEvent(ev, nowPerf, outcome);
-          activeDrivingEvent = null;
-          document.getElementById("roadStatusBadge").textContent = "NORMAL";
-          document.getElementById("roadStatusBadge").className = "status-badge";
-          document.getElementById("eventNoticeBox").textContent = "Clear road ahead.";
-          document.getElementById("eventNoticeBox").className = "";
-          scheduleNextDrivingEvent(nowPerf);
-        }
-      }
-
       function update(dt, nowPerf) {
         const elapsedMs = nowPerf - sessionStartPerf;
         const remainingMs = Math.max(0, SESSION_DURATION_MS - elapsedMs);
@@ -1153,7 +929,7 @@
         timerEl.className = remainingMs <= 20000 ? "hud-value warning" : "hud-value";
 
         if (remainingMs <= 0) {
-          endSession(nowPerf);
+          endSession();
           return;
         }
 
@@ -1203,7 +979,6 @@
         let nextX = car.x + car.vx * dt;
         let nextY = car.y + car.vy * dt;
 
-        // Gentle lane-assist nudge when turning near an intersection corner
         if (!isPointOnRoad(nextX, nextY)) {
           const axis = getNearestRoadAxis(car.x, car.y);
           if (axis.orientation === "vertical" && Math.abs(inputY) > 0) {
@@ -1238,12 +1013,6 @@
             pkg.y = newPos.y;
           }
         }
-
-        if (!activeDrivingEvent && nowPerf >= nextDrivingEventPerf && remainingMs > 3000) {
-          trySpawnDrivingEvent(nowPerf);
-        } else if (activeDrivingEvent) {
-          evaluateDrivingEventResponse(dt, nowPerf);
-        }
       }
 
       function worldToScreenX(wx, cx) { return cx + (wx - car.x); }
@@ -1259,7 +1028,6 @@
 
         drawMap(cx, cy);
         drawPackages(cx, cy);
-        if (activeDrivingEvent) drawDrivingEvent(activeDrivingEvent, cx, cy);
         drawCarAtScreenCenter(cx, cy);
         drawMinimap();
       }
@@ -1347,90 +1115,6 @@
           ctx.fillText("PKG", 0, 1);
           ctx.restore();
         }
-      }
-
-      function drawDrivingEvent(ev, cx, cy) {
-        if (ev.type === "ambulance") {
-          const ambWorldX = ev.orientation === "vertical"
-            ? ev.roadCoord
-            : Math.max(320, Math.min(2240, car.x + ev.roadDirX * ev.ambDistFromCar));
-          const ambWorldY = ev.orientation === "horizontal"
-            ? ev.roadCoord
-            : Math.max(320, Math.min(2240, car.y + ev.roadDirY * ev.ambDistFromCar));
-          const ambAngle = Math.atan2(-ev.roadDirY, -ev.roadDirX);
-
-          ctx.save();
-          ctx.translate(worldToScreenX(ambWorldX, cx), worldToScreenY(ambWorldY, cy));
-          ctx.rotate(ambAngle);
-          ctx.fillStyle = "#ffffff";
-          ctx.fillRect(-26, -14, 52, 28);
-          ctx.fillStyle = "#ef4444";
-          ctx.fillRect(-6, -4, 12, 8);
-          ctx.fillRect(-2, -8, 4, 16);
-          const flash = Math.floor(performance.now() / 110) % 2 === 0;
-          ctx.fillStyle = flash ? "#ef4444" : "#38bdf8";
-          ctx.beginPath();
-          ctx.arc(8, 0, 7, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.restore();
-          return;
-        }
-
-        const sx = worldToScreenX(ev.x, cx);
-        const sy = worldToScreenY(ev.y, cy);
-        ctx.save();
-        ctx.translate(sx, sy);
-
-        if (ev.type === "traffic_light") {
-          ctx.fillStyle = "rgba(239, 68, 68, 0.3)";
-          if (ev.orientation === "vertical") ctx.fillRect(-HALF_ROAD, -10, ROAD_WIDTH, 20);
-          else ctx.fillRect(-10, -HALF_ROAD, 20, ROAD_WIDTH);
-          ctx.fillStyle = "#090d16";
-          ctx.fillRect(-16, -40, 32, 80);
-          ctx.strokeStyle = "#cbd5e1";
-          ctx.lineWidth = 2;
-          ctx.strokeRect(-16, -40, 32, 80);
-          ctx.beginPath();
-          ctx.arc(0, -22, 10, 0, Math.PI * 2);
-          ctx.fillStyle = "#ef4444";
-          ctx.fill();
-        } else if (ev.type === "pedestrian") {
-          ctx.fillStyle = "rgba(250, 204, 21, 0.22)";
-          if (ev.orientation === "vertical") ctx.fillRect(-HALF_ROAD, -18, ROAD_WIDTH, 36);
-          else ctx.fillRect(-18, -HALF_ROAD, 36, ROAD_WIDTH);
-          const px = ev.orientation === "vertical" ? ev.pedOffset : 0;
-          const py = ev.orientation === "horizontal" ? ev.pedOffset : 0;
-          ctx.beginPath();
-          ctx.arc(px, py, 13, 0, Math.PI * 2);
-          ctx.fillStyle = "#facc15";
-          ctx.fill();
-          ctx.lineWidth = 3;
-          ctx.strokeStyle = "#0f172a";
-          ctx.stroke();
-        } else if (ev.type === "road_hazard") {
-          for (const [ox, oy] of [[-14, -14], [14, -10], [0, 14]]) {
-            ctx.beginPath();
-            ctx.arc(ox, oy, 10, 0, Math.PI * 2);
-            ctx.fillStyle = "#f97316";
-            ctx.fill();
-            ctx.strokeStyle = "#ffffff";
-            ctx.lineWidth = 2;
-            ctx.stroke();
-          }
-        } else if (ev.type === "roadblock") {
-          if (ev.orientation === "vertical") {
-            ctx.fillStyle = "#ef4444";
-            ctx.fillRect(-HALF_ROAD + 4, -14, ROAD_WIDTH - 8, 28);
-            ctx.fillStyle = "#f8fafc";
-            for (let bx = -HALF_ROAD + 14; bx < HALF_ROAD - 16; bx += 26) ctx.fillRect(bx, -14, 12, 28);
-          } else {
-            ctx.fillStyle = "#ef4444";
-            ctx.fillRect(-14, -HALF_ROAD + 4, 28, ROAD_WIDTH - 8);
-            ctx.fillStyle = "#f8fafc";
-            for (let by = -HALF_ROAD + 14; by < HALF_ROAD - 16; by += 26) ctx.fillRect(-14, by, 28, 12);
-          }
-        }
-        ctx.restore();
       }
 
       function drawCarAtScreenCenter(cx, cy) {
@@ -1527,11 +1211,6 @@
         car.speed = 0;
 
         packagesCollected = 0;
-        drivingEventsEncountered = 0;
-        drivingErrorsOrCollisions = 0;
-        drivingEventRecords = [];
-        activeDrivingEvent = null;
-
         pvtActiveTrial = null;
         pvtStimulusCounter = 0;
         pvtStimulusRecords = [];
@@ -1539,11 +1218,6 @@
         hidePvtStimulus();
 
         document.getElementById("packageDisplay").textContent = "0";
-        document.getElementById("drivingEventCountDisplay").textContent = "0";
-        document.getElementById("roadStatusBadge").textContent = "NORMAL";
-        document.getElementById("roadStatusBadge").className = "status-badge";
-        document.getElementById("eventNoticeBox").textContent = "Clear road ahead.";
-        document.getElementById("eventNoticeBox").className = "";
 
         initPackages();
         document.getElementById("startScreen").classList.add("hidden");
@@ -1552,23 +1226,18 @@
         gameState = "playing";
         sessionStartPerf = performance.now();
         lastFramePerf = sessionStartPerf;
-        scheduleNextDrivingEvent(sessionStartPerf);
         scheduleNextPvtStimulus(sessionStartPerf);
 
         render();
         requestAnimationFrame(gameLoop);
       }
 
-      function endSession(nowPerf) {
+      function endSession() {
         if (pvtActiveTrial) {
           pvtActiveTrial.status = "incomplete_end";
           pvtStimulusRecords.push({ ...pvtActiveTrial });
           pvtActiveTrial = null;
           hidePvtStimulus();
-        }
-        if (activeDrivingEvent) {
-          finalizeDrivingEvent(activeDrivingEvent, nowPerf, "incomplete_end");
-          activeDrivingEvent = null;
         }
         gameState = "ended";
         renderResultsScreen();
@@ -1583,8 +1252,6 @@
         document.getElementById("sessionMetaText").textContent =
           `Participant: ${participantId} | Session Duration: 180.0s | Total Stimuli Presented: ${pvtStimulusRecords.length}`;
         document.getElementById("resPackages").textContent = packagesCollected;
-        document.getElementById("resDrivingEvents").textContent = drivingEventsEncountered;
-        document.getElementById("resDrivingErrors").textContent = drivingErrorsOrCollisions;
         document.getElementById("resPvtValid").textContent = validStimuli.length;
         document.getElementById("resPvtLapses").textContent = lapseTrials.length;
         document.getElementById("resPvtFalseStarts").textContent = falseStartCount;
@@ -1602,27 +1269,11 @@
         }
       }
 
-      function triggerCsvDownload(filename, headers, rows) {
-        const csvContent = [
-          headers.join(","),
-          ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))
-        ].join("\n");
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-      }
-
       function downloadPvtCSV() {
         const headers = [
           "participant_id", "record_type", "stimulus_number", "stimulus_onset_ms",
           "response_timestamp_ms", "reaction_time_ms", "reciprocal_rt_1_per_s",
-          "trial_status", "packages_collected_total", "driving_events_total", "driving_errors_total"
+          "trial_status", "packages_collected_total"
         ];
         const combinedLogs = [
           ...pvtStimulusRecords.map(t => ({
@@ -1632,7 +1283,7 @@
               t.responseSessionMs !== null ? t.responseSessionMs : "",
               t.rtMs !== null ? t.rtMs : "",
               t.reciprocalRt !== null ? t.reciprocalRt : "",
-              t.status, packagesCollected, drivingEventsEncountered, drivingErrorsOrCollisions
+              t.status, packagesCollected
             ]
           })),
           ...pvtFalseStartRecords.map(f => ({
@@ -1640,34 +1291,31 @@
             row: [
               f.participantId, "false_start", f.stimulusNumber !== null ? f.stimulusNumber : "",
               f.onsetSessionMs, f.responseSessionMs, f.rtMs, "", f.status,
-              packagesCollected, drivingEventsEncountered, drivingErrorsOrCollisions
+              packagesCollected
             ]
           }))
         ].sort((a, b) => a.sortTime - b.sortTime);
 
-        triggerCsvDownload(
-          `drive_decide_pvt_${participantId}_${new Date().toISOString().slice(0, 10)}.csv`,
-          headers,
-          combinedLogs.map(item => item.row)
-        );
-      }
+        const rows = combinedLogs.map(item => item.row);
+        const csvContent = [
+          headers.join(","),
+          ...rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(","))
+        ].join("\n");
 
-      function downloadDrivingCSV() {
-        const headers = ["participant_id", "event_number", "event_type", "onset_timestamp_ms", "end_timestamp_ms", "duration_ms", "outcome"];
-        const rows = drivingEventRecords.map(ev => [
-          ev.participantId, ev.eventNumber, ev.eventType, ev.onsetSessionMs, ev.endSessionMs, ev.durationMs, ev.outcome
-        ]);
-        triggerCsvDownload(
-          `drive_decide_events_${participantId}_${new Date().toISOString().slice(0, 10)}.csv`,
-          headers,
-          rows
-        );
+        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `drive_decide_pvt_${participantId}_${new Date().toISOString().slice(0, 10)}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
       }
 
       document.getElementById("startBtn").addEventListener("click", startSession);
       document.getElementById("restartBtn").addEventListener("click", startSession);
       document.getElementById("downloadCsvBtn").addEventListener("click", downloadPvtCSV);
-      document.getElementById("downloadDrivingCsvBtn").addEventListener("click", downloadDrivingCSV);
 
       initPackages();
       render();
