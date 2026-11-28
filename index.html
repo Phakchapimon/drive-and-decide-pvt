@@ -560,11 +560,11 @@
       <div class="section-heading">1. Overall Results</div>
       <div class="summary-cards-4">
         <div class="metric-card">
-          <div class="lbl">Valid PVT Responses</div>
+          <div class="lbl">Actual PVT Responses</div>
           <div class="val" id="resPvtValid" style="color:#22c55e;">0</div>
         </div>
         <div class="metric-card">
-          <div class="lbl">Lapses (RT &gt; 500ms)</div>
+          <div class="lbl">Total Lapses (&gt;500ms + Missed)</div>
           <div class="val" id="resPvtLapses" style="color:#ef4444;">0</div>
         </div>
         <div class="metric-card">
@@ -577,19 +577,19 @@
         </div>
       </div>
 
-      <!-- 2. PVT Performance (Individual RT + 7 Required Metrics) -->
-      <div class="section-heading">2. PVT Performance (Valid Responses &amp; Seven Required Metrics)</div>
+      <!-- 2. PVT Performance (Actual Responses & 7 PVT Metrics) -->
+      <div class="section-heading">2. PVT Performance (Actual Responses &amp; Seven PVT Metrics)</div>
       <div class="summary-cards-3">
         <div class="metric-card">
-          <div class="lbl">Average Reaction Time</div>
+          <div class="lbl">Average Reaction Time (Actual)</div>
           <div class="val" id="resMeanRtMs" style="color:#38bdf8;">N/A</div>
         </div>
         <div class="metric-card">
-          <div class="lbl">Fastest Reaction</div>
+          <div class="lbl">Fastest Reaction (Actual)</div>
           <div class="val" id="resFastestRtMs" style="color:#22c55e;">N/A</div>
         </div>
         <div class="metric-card">
-          <div class="lbl">Slowest Reaction</div>
+          <div class="lbl">Slowest Reaction (Actual)</div>
           <div class="val" id="resSlowestRtMs" style="color:#f59e0b;">N/A</div>
         </div>
       </div>
@@ -597,23 +597,23 @@
       <table class="pvt-table">
         <thead>
           <tr>
-            <th>Required PVT Metric</th>
-            <th>Lecture Slide Formula / Definition</th>
+            <th>PVT Metric</th>
+            <th>Operational Definition</th>
             <th>Value</th>
           </tr>
         </thead>
         <tbody id="pvtMetricsBody"></tbody>
       </table>
 
-      <!-- 3. Driving Performance -->
-      <div class="section-heading">3. Driving Performance</div>
+      <!-- 3. Package Collection Performance -->
+      <div class="section-heading">3. Package Collection Performance</div>
       <div class="summary-cards-3">
         <div class="metric-card">
           <div class="lbl">Packages Collected</div>
           <div class="val" id="resPackagesDriving" style="color:#f59e0b;">0</div>
         </div>
         <div class="metric-card">
-          <div class="lbl">Avg Time per Package</div>
+          <div class="lbl">Avg Interval Between Pickups</div>
           <div class="val" id="resAvgPackageTime" style="color:#38bdf8;">N/A</div>
         </div>
         <div class="metric-card">
@@ -626,7 +626,7 @@
       <div class="footer-actions">
         <div class="download-group">
           <button id="downloadPvtCsvBtn" class="btn-primary" type="button">PVT Raw Data (.CSV)</button>
-          <button id="downloadDrivingCsvBtn" class="btn-secondary" type="button">Driving Data (.CSV)</button>
+          <button id="downloadPackageCsvBtn" class="btn-secondary" type="button">Package Collection Data (.CSV)</button>
           <button id="downloadSummaryCsvBtn" class="btn-secondary" type="button">Full Results (.CSV)</button>
         </div>
         <button id="restartBtn" class="btn-restart" type="button">Restart Game</button>
@@ -640,6 +640,8 @@
       const FALSE_START_MS = 100;
       const LAPSE_THRESHOLD_MS = 500;
       const PVT_RESPONSE_WINDOW_MS = 2500;
+      const PVT_MIN_ISI_MS = 2000;
+      const PVT_ISI_JITTER_MS = 4000;
 
       const GRID_LINES = [320, 960, 1600, 2240];
       const WORLD_SIZE = 2560;
@@ -691,28 +693,28 @@
         {
           key: "mean_reciprocal_rt",
           name: "1. Mean Reciprocal RT (1/RT)",
-          formulaNote: "Mean reciprocal reaction time in 1/seconds (average of 1/RT for all valid trials, RT ≥ 100 ms)",
-          rawValue: (validTrials) => {
-            if (!validTrials.length) return "";
-            return (validTrials.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / validTrials.length).toFixed(4);
+          definitionNote: "Mean of 1000 / RT (in 1/s) across actual responded stimuli (RT ≥ 100 ms)",
+          rawValue: (respondedTrials) => {
+            if (!respondedTrials.length) return "";
+            return (respondedTrials.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / respondedTrials.length).toFixed(4);
           },
-          format: (validTrials) => {
-            if (!validTrials.length) return "N/A";
-            const mean = validTrials.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / validTrials.length;
+          format: (respondedTrials) => {
+            if (!respondedTrials.length) return "N/A";
+            const mean = respondedTrials.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / respondedTrials.length;
             return `${mean.toFixed(3)} 1/s`;
           }
         },
         {
           key: "mean_reciprocal_rt500",
           name: "2. Mean Reciprocal RT Excl. Lapses (1/RT500)",
-          formulaNote: "Mean reciprocal RT excluding lapses (RT ≤ 500 ms) in 1/seconds",
-          rawValue: (validTrials) => {
-            const nonLapse = validTrials.filter(t => t.rtMs <= LAPSE_THRESHOLD_MS);
+          definitionNote: "Mean of 1000 / RT (in 1/s) for non-lapse responses (100 ms ≤ RT ≤ 500 ms)",
+          rawValue: (respondedTrials) => {
+            const nonLapse = respondedTrials.filter(t => t.rtMs <= LAPSE_THRESHOLD_MS);
             if (!nonLapse.length) return "";
             return (nonLapse.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / nonLapse.length).toFixed(4);
           },
-          format: (validTrials) => {
-            const nonLapse = validTrials.filter(t => t.rtMs <= LAPSE_THRESHOLD_MS);
+          format: (respondedTrials) => {
+            const nonLapse = respondedTrials.filter(t => t.rtMs <= LAPSE_THRESHOLD_MS);
             if (!nonLapse.length) return "N/A";
             const mean = nonLapse.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / nonLapse.length;
             return `${mean.toFixed(3)} 1/s`;
@@ -721,17 +723,17 @@
         {
           key: "reciprocal_rt_variability",
           name: "3. Reciprocal RT Variability (1/RT Variability)",
-          formulaNote: "Range between the 10th and 90th percentile of reciprocal RTs (in 1/seconds)",
-          rawValue: (validTrials) => {
-            if (!validTrials.length) return "";
-            const sortedRecips = validTrials.map(t => 1000 / t.rtMs).sort((a, b) => a - b);
+          definitionNote: "90th percentile minus 10th percentile of 1000 / RT (in 1/s) across actual responses",
+          rawValue: (respondedTrials) => {
+            if (!respondedTrials.length) return "";
+            const sortedRecips = respondedTrials.map(t => 1000 / t.rtMs).sort((a, b) => a - b);
             const p10 = getPercentile(sortedRecips, 0.10);
             const p90 = getPercentile(sortedRecips, 0.90);
             return (p90 - p10).toFixed(4);
           },
-          format: (validTrials) => {
-            if (!validTrials.length) return "N/A";
-            const sortedRecips = validTrials.map(t => 1000 / t.rtMs).sort((a, b) => a - b);
+          format: (respondedTrials) => {
+            if (!respondedTrials.length) return "N/A";
+            const sortedRecips = respondedTrials.map(t => 1000 / t.rtMs).sort((a, b) => a - b);
             const p10 = getPercentile(sortedRecips, 0.10);
             const p90 = getPercentile(sortedRecips, 0.90);
             return `${(p90 - p10).toFixed(3)} 1/s`;
@@ -740,42 +742,41 @@
         {
           key: "false_rt_pct",
           name: "4. False RT",
-          formulaNote: "Number of false responses (presses without a stimulus or RT < 100 ms) ÷ number of valid stimuli (%)",
-          rawValue: (validTrials, falseStartCount) => {
-            if (!validTrials.length) return "";
-            return ((falseStartCount / validTrials.length) * 100).toFixed(2);
+          definitionNote: "False starts (no stimulus or RT < 100 ms) ÷ completed stimuli (%)",
+          rawValue: (respondedTrials, falseStartCount, totalCompletedStimuli) => {
+            if (!totalCompletedStimuli) return "";
+            return ((falseStartCount / totalCompletedStimuli) * 100).toFixed(2);
           },
-          format: (validTrials, falseStartCount) => {
-            if (!validTrials.length) return "N/A";
-            const pct = (falseStartCount / validTrials.length) * 100;
-            return `${pct.toFixed(1)}% (${falseStartCount}/${validTrials.length})`;
+          format: (respondedTrials, falseStartCount, totalCompletedStimuli) => {
+            if (!totalCompletedStimuli) return "N/A";
+            const pct = (falseStartCount / totalCompletedStimuli) * 100;
+            return `${pct.toFixed(1)}% (${falseStartCount}/${totalCompletedStimuli})`;
           }
         },
         {
           key: "lapses_count",
-          name: "5. Lapses",
-          formulaNote: "Number and proportion of responses with RT > 500 ms (including unresponded timeouts)",
-          rawValue: (validTrials) => validTrials.filter(t => t.rtMs > LAPSE_THRESHOLD_MS || t.status === "lapse").length,
-          format: (validTrials) => {
-            const lapseCount = validTrials.filter(t => t.rtMs > LAPSE_THRESHOLD_MS || t.status === "lapse").length;
-            const pct = validTrials.length ? ((lapseCount / validTrials.length) * 100).toFixed(1) : "0.0";
-            return `${lapseCount} (${pct}%)`;
+          name: "5. Lapses (Slow Responses + Missed Timeouts)",
+          definitionNote: "Responses with RT > 500 ms plus unresponded timeouts (≥ 2,500 ms)",
+          rawValue: (respondedTrials, falseStartCount, totalCompletedStimuli, totalLapsesCount) => totalLapsesCount,
+          format: (respondedTrials, falseStartCount, totalCompletedStimuli, totalLapsesCount, slowLapseCount, missedCount) => {
+            const pct = totalCompletedStimuli ? ((totalLapsesCount / totalCompletedStimuli) * 100).toFixed(1) : "0.0";
+            return `${totalLapsesCount} (${pct}%) [${slowLapseCount} slow, ${missedCount} missed]`;
           }
         },
         {
           key: "fastest_10_pct_1_per_s",
           name: "6. Fastest 10%",
-          formulaNote: "Mean reciprocal of the fastest 10% of RTs in 1/seconds",
-          rawValue: (validTrials) => {
-            if (!validTrials.length) return "";
-            const sortedAsc = [...validTrials].sort((a, b) => a.rtMs - b.rtMs);
+          definitionNote: "Mean of 1000 / RT (in 1/s) for the fastest 10% of actual responses",
+          rawValue: (respondedTrials) => {
+            if (!respondedTrials.length) return "";
+            const sortedAsc = [...respondedTrials].sort((a, b) => a.rtMs - b.rtMs);
             const k = Math.max(1, Math.ceil(sortedAsc.length * 0.10));
             const fastest = sortedAsc.slice(0, k);
             return (fastest.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / fastest.length).toFixed(4);
           },
-          format: (validTrials) => {
-            if (!validTrials.length) return "N/A";
-            const sortedAsc = [...validTrials].sort((a, b) => a.rtMs - b.rtMs);
+          format: (respondedTrials) => {
+            if (!respondedTrials.length) return "N/A";
+            const sortedAsc = [...respondedTrials].sort((a, b) => a.rtMs - b.rtMs);
             const k = Math.max(1, Math.ceil(sortedAsc.length * 0.10));
             const fastest = sortedAsc.slice(0, k);
             const meanRecip = fastest.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / fastest.length;
@@ -785,17 +786,17 @@
         {
           key: "slowest_10_pct_1_per_s",
           name: "7. Slowest 10%",
-          formulaNote: "Mean reciprocal of the slowest 10% of RTs in 1/seconds",
-          rawValue: (validTrials) => {
-            if (!validTrials.length) return "";
-            const sortedDesc = [...validTrials].sort((a, b) => b.rtMs - a.rtMs);
+          definitionNote: "Mean of 1000 / RT (in 1/s) for the slowest 10% of actual responses",
+          rawValue: (respondedTrials) => {
+            if (!respondedTrials.length) return "";
+            const sortedDesc = [...respondedTrials].sort((a, b) => b.rtMs - a.rtMs);
             const k = Math.max(1, Math.ceil(sortedDesc.length * 0.10));
             const slowest = sortedDesc.slice(0, k);
             return (slowest.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / slowest.length).toFixed(4);
           },
-          format: (validTrials) => {
-            if (!validTrials.length) return "N/A";
-            const sortedDesc = [...validTrials].sort((a, b) => b.rtMs - a.rtMs);
+          format: (respondedTrials) => {
+            if (!respondedTrials.length) return "N/A";
+            const sortedDesc = [...respondedTrials].sort((a, b) => b.rtMs - a.rtMs);
             const k = Math.max(1, Math.ceil(sortedDesc.length * 0.10));
             const slowest = sortedDesc.slice(0, k);
             const meanRecip = slowest.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / slowest.length;
@@ -909,8 +910,9 @@
         btn.addEventListener("touchend", (e) => { e.preventDefault(); setDir(false); }, { passive: false });
       });
 
+      // Standard PVT protocol: schedule random 2–6s Inter-Stimulus Interval after response/timeout
       function scheduleNextPvtStimulus(nowPerf) {
-        nextPvtStimulusPerf = nowPerf + 2000 + Math.random() * 4000;
+        nextPvtStimulusPerf = nowPerf + PVT_MIN_ISI_MS + Math.random() * PVT_ISI_JITTER_MS;
       }
 
       function triggerPvtStimulus(nowPerf) {
@@ -1000,10 +1002,12 @@
       function checkPvtTimeout(nowPerf) {
         if (!pvtActiveTrial) return;
         if (nowPerf - pvtActiveTrial.onsetPerfMs >= PVT_RESPONSE_WINDOW_MS) {
-          pvtActiveTrial.responded = true;
-          pvtActiveTrial.rtMs = PVT_RESPONSE_WINDOW_MS;
-          pvtActiveTrial.reciprocalRt = Number((1000 / PVT_RESPONSE_WINDOW_MS).toFixed(4));
-          pvtActiveTrial.status = "lapse";
+          pvtActiveTrial.responded = false;
+          pvtActiveTrial.responsePerfMs = null;
+          pvtActiveTrial.responseSessionMs = null;
+          pvtActiveTrial.rtMs = null;
+          pvtActiveTrial.reciprocalRt = null;
+          pvtActiveTrial.status = "missed";
           pvtStimulusRecords.push({ ...pvtActiveTrial });
           pvtActiveTrial = null;
           hidePvtStimulus();
@@ -1432,22 +1436,34 @@
       }
 
       function getSummaryStats() {
-        const validStimuli = pvtStimulusRecords.filter(t => t.status === "valid" || t.status === "lapse");
-        const lapseTrials = pvtStimulusRecords.filter(t => t.status === "lapse");
+        const respondedStimuli = pvtStimulusRecords.filter(t => t.status === "valid" || t.status === "lapse");
+        const slowLapseTrials = pvtStimulusRecords.filter(t => t.status === "lapse");
+        const missedTrials = pvtStimulusRecords.filter(t => t.status === "missed");
+        const totalLapsesCount = slowLapseTrials.length + missedTrials.length;
+        const totalCompletedStimuli = respondedStimuli.length + missedTrials.length;
         const falseStartCount = pvtFalseStartRecords.length;
 
-        const rts = validStimuli.map(t => t.rtMs);
+        const rts = respondedStimuli.map(t => t.rtMs);
         const meanRtMs = rts.length ? (rts.reduce((a, b) => a + b, 0) / rts.length) : null;
         const fastestRtMs = rts.length ? Math.min(...rts) : null;
         const slowestRtMs = rts.length ? Math.max(...rts) : null;
 
+        const intervals = packageEventRecords.map(p => p.intervalSinceLastMs);
+        const meanPackageIntervalMs = intervals.length
+          ? (intervals.reduce((a, b) => a + b, 0) / intervals.length)
+          : null;
+
         return {
-          validStimuli,
-          lapseTrials,
+          respondedStimuli,
+          slowLapseTrials,
+          missedTrials,
+          totalLapsesCount,
+          totalCompletedStimuli,
           falseStartCount,
           meanRtMs,
           fastestRtMs,
-          slowestRtMs
+          slowestRtMs,
+          meanPackageIntervalMs
         };
       }
 
@@ -1455,15 +1471,15 @@
         const stats = getSummaryStats();
 
         document.getElementById("sessionMetaText").textContent =
-          `Participant: ${participantId} | Session Duration: 03:00 (180.0s) | Total Stimuli Presented: ${pvtStimulusRecords.length}`;
+          `Participant: ${participantId} | Session Duration: 03:00 (180.0s) | Completed Stimuli: ${stats.totalCompletedStimuli}`;
 
         // 1. Overall Results
-        document.getElementById("resPvtValid").textContent = stats.validStimuli.length;
-        document.getElementById("resPvtLapses").textContent = stats.lapseTrials.length;
+        document.getElementById("resPvtValid").textContent = stats.respondedStimuli.length;
+        document.getElementById("resPvtLapses").textContent = stats.totalLapsesCount;
         document.getElementById("resPvtFalseStarts").textContent = stats.falseStartCount;
         document.getElementById("resPackagesOverall").textContent = packagesCollected;
 
-        // 2. PVT Performance (Individual RT + 7 Required Metrics)
+        // 2. PVT Performance (Actual Responses Only)
         document.getElementById("resMeanRtMs").textContent =
           stats.meanRtMs !== null ? `${stats.meanRtMs.toFixed(1)} ms` : "N/A";
         document.getElementById("resFastestRtMs").textContent =
@@ -1477,16 +1493,23 @@
           const tr = document.createElement("tr");
           tr.innerHTML = `
             <td><strong>${metric.name}</strong></td>
-            <td style="color:#94a3b8;">${metric.formulaNote}</td>
-            <td class="metric-val">${metric.format(stats.validStimuli, stats.falseStartCount)}</td>
+            <td style="color:#94a3b8;">${metric.definitionNote}</td>
+            <td class="metric-val">${metric.format(
+              stats.respondedStimuli,
+              stats.falseStartCount,
+              stats.totalCompletedStimuli,
+              stats.totalLapsesCount,
+              stats.slowLapseTrials.length,
+              stats.missedTrials.length
+            )}</td>
           `;
           tbody.appendChild(tr);
         }
 
-        // 3. Driving Performance
+        // 3. Package Collection Performance
         document.getElementById("resPackagesDriving").textContent = packagesCollected;
         document.getElementById("resAvgPackageTime").textContent =
-          packagesCollected > 0 ? `${(180 / packagesCollected).toFixed(1)} s` : "N/A";
+          stats.meanPackageIntervalMs !== null ? `${(stats.meanPackageIntervalMs / 1000).toFixed(1)} s` : "N/A";
         document.getElementById("resSessionDuration").textContent = "03:00";
       }
 
@@ -1517,7 +1540,8 @@
           "response_timestamp_ms",
           "reaction_time_ms",
           "reciprocal_rt_1_per_s",
-          "is_lapse",
+          "is_slow_lapse_gt_500ms",
+          "is_missed_timeout",
           "is_false_start",
           "trial_status"
         ];
@@ -1534,6 +1558,7 @@
               t.rtMs !== null ? t.rtMs : "",
               t.reciprocalRt !== null ? t.reciprocalRt : "",
               t.status === "lapse" ? 1 : 0,
+              t.status === "missed" ? 1 : 0,
               0,
               t.status
             ]
@@ -1549,6 +1574,7 @@
               f.rtMs,
               "",
               0,
+              0,
               1,
               f.status
             ]
@@ -1559,8 +1585,8 @@
         triggerCsvDownload(`pvt_raw_data_${participantId}_${dateStr}.csv`, headers, logs.map(l => l.row));
       }
 
-      // Download 2: Driving Data (.CSV)
-      function downloadDrivingCSV() {
+      // Download 2: Package Collection Data (.CSV)
+      function downloadPackageCollectionCSV() {
         const headers = [
           "participant_id",
           "package_number",
@@ -1580,7 +1606,7 @@
         ]);
 
         const dateStr = new Date().toISOString().slice(0, 10);
-        triggerCsvDownload(`driving_data_${participantId}_${dateStr}.csv`, headers, rows);
+        triggerCsvDownload(`package_collection_data_${participantId}_${dateStr}.csv`, headers, rows);
       }
 
       // Download 3: Full Results Summary (.CSV)
@@ -1589,31 +1615,40 @@
         const headers = [
           "participant_id",
           "session_duration_s",
-          "total_stimuli_presented",
-          "valid_pvt_responses",
+          "completed_stimuli",
+          "actual_pvt_responses",
+          "slow_lapses_gt_500ms",
+          "missed_timeouts",
           "total_lapses",
           "total_false_starts",
-          "average_rt_ms",
-          "fastest_rt_ms",
-          "slowest_rt_ms",
+          "average_rt_ms_actual",
+          "fastest_rt_ms_actual",
+          "slowest_rt_ms_actual",
           ...PVT_SEVEN_METRICS.map(m => m.key),
           "packages_collected",
-          "avg_seconds_per_package"
+          "avg_interval_between_pickups_s"
         ];
 
         const row = [
           participantId,
           180,
-          pvtStimulusRecords.length,
-          stats.validStimuli.length,
-          stats.lapseTrials.length,
+          stats.totalCompletedStimuli,
+          stats.respondedStimuli.length,
+          stats.slowLapseTrials.length,
+          stats.missedTrials.length,
+          stats.totalLapsesCount,
           stats.falseStartCount,
           stats.meanRtMs !== null ? stats.meanRtMs.toFixed(1) : "",
           stats.fastestRtMs !== null ? stats.fastestRtMs : "",
           stats.slowestRtMs !== null ? stats.slowestRtMs : "",
-          ...PVT_SEVEN_METRICS.map(m => m.rawValue(stats.validStimuli, stats.falseStartCount)),
+          ...PVT_SEVEN_METRICS.map(m => m.rawValue(
+            stats.respondedStimuli,
+            stats.falseStartCount,
+            stats.totalCompletedStimuli,
+            stats.totalLapsesCount
+          )),
           packagesCollected,
-          packagesCollected > 0 ? (180 / packagesCollected).toFixed(2) : ""
+          stats.meanPackageIntervalMs !== null ? (stats.meanPackageIntervalMs / 1000).toFixed(2) : ""
         ];
 
         const dateStr = new Date().toISOString().slice(0, 10);
@@ -1623,7 +1658,7 @@
       document.getElementById("startBtn").addEventListener("click", startSession);
       document.getElementById("restartBtn").addEventListener("click", startSession);
       document.getElementById("downloadPvtCsvBtn").addEventListener("click", downloadPvtRawCSV);
-      document.getElementById("downloadDrivingCsvBtn").addEventListener("click", downloadDrivingCSV);
+      document.getElementById("downloadPackageCsvBtn").addEventListener("click", downloadPackageCollectionCSV);
       document.getElementById("downloadSummaryCsvBtn").addEventListener("click", downloadFullSummaryCSV);
 
       initPackages();
