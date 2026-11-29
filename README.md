@@ -1,15 +1,19 @@
 # Drive & Decide PVT — 3-Minute Driving Vigilance Game
 
-A browser-based dual-task experiment combining continuous 2D road-grid navigation (package collection) with a **Psychomotor Vigilance Task (PVT)** based on Lecture Topic 06 definitions. Built as a single self-contained `index.html` file for easy deployment on GitHub Pages.
+A browser-based dual-task Psychomotor Vigilance Task (PVT) and continuous tracking simulation built in vanilla HTML5 Canvas and JavaScript. Participants navigate a 2D road grid to collect delivery packages over a **180-second (3-minute)** session while responding immediately to a top-center green vigilance signal.
 
 ---
 
-## Overview & Experimental Design
+## Experimental Paradigm & Tasks
 
-* **Session Duration:** 180 seconds (03:00)
-* **Primary Vigilance Task (PVT):** A circular beacon at the top-center of the screen illuminates **green** at random inter-stimulus intervals (2–6 seconds). Participants must press `Spacebar` as quickly as possible upon onset.
-* **Continuous Tracking Task (Driving):** Participants drive a vehicle across a 4×4 road grid using the top-left minimap to collect yellow packages. Three active packages remain on the map at all times—collecting one immediately triggers a subtle chime, an expanding visual ring, and spawns a replacement package at a new location.
-* **Control Separation:** Driving inputs (`Arrow Keys` / `WASD` / `B`) and the PVT response key (`Spacebar`) are completely decoupled to prevent motor overlap, and random road obstacles are excluded so reaction times reflect pure sustained-attention vigilance.
+1. **Primary Vigilance Task (PVT Beacon):**
+   - A circular vigilance indicator at the top-center of the screen illuminates **green** at random Inter-Stimulus Intervals (ISI) between **2,000 ms and 6,000 ms** after the previous trial ends.
+   - Participants must press `Spacebar` as quickly as possible upon signal onset.
+   - **Live Feedback:** During gameplay, valid responses display reaction time in milliseconds (`XXX ms`), slow responses (`> 500 ms`) flag a lapse, unresponded signals (`≥ 2,500 ms`) time out as missed lapses, and premature presses (`No stimulus` or `RT < 100 ms`) register as false starts.
+
+2. **Continuous Tracking Task (Package Delivery):**
+   - Participants drive along a 4×4 road grid using the **top-left minimap** to locate and collect yellow packages (`PKG`).
+   - Three active packages remain on the map at all times; collecting one immediately spawns a replacement elsewhere on the road network.
 
 ---
 
@@ -17,43 +21,46 @@ A browser-based dual-task experiment combining continuous 2D road-grid navigatio
 
 | Key / Input | Action |
 | :--- | :--- |
-| `↑` `↓` `←` `→` or `W` `A` `S` `D` | Drive vehicle along the road grid (release to decelerate) |
-| `B` | Emergency brake |
-| `Spacebar` | **PVT Response ONLY** — press immediately when the green circle lights up |
-| On-screen D-Pad (bottom-right) | Mouse / touch directional driving fallback |
+| `↑` `↓` `←` `→` or `W` `A` `S` `D` | Drive along the road network (releasing keys automatically decelerates the vehicle to a stop) |
+| `Spacebar` | **PVT Response Only** — press immediately when the green circle lights up |
+| On-screen D-Pad (bottom-right) | Mouse / touch directional driving controls |
+| `Enter` (on Start Screen) | Start the 3-minute session |
 
 ---
 
-## Recorded Metrics & Results Summary
+## PVT Timing Thresholds & Computed Metrics
 
-At the end of the 180-second session, the results screen displays:
+- **Session Duration:** `180,000 ms` (03:00)
+- **Inter-Stimulus Interval (ISI):** `2,000 ms` minimum + `0–4,000 ms` random jitter
+- **Response Timeout Window:** `2,500 ms`
+- **False Start Threshold:** Press before stimulus onset or `RT < 100 ms`
+- **Lapse Threshold:** `RT > 500 ms` (slow lapse) or unresponded timeout (`≥ 2,500 ms`, missed lapse)
 
-1. **Overall Results:** Valid PVT responses ($\text{RT} \ge 100\text{ ms}$), total lapses ($\text{RT} > 500\text{ ms}$ or timeout), total false starts, and total packages collected.
-2. **PVT Performance:**
-   * **Raw Millisecond Summary:** Average RT (`ms`), Fastest RT (`ms`), and Slowest RT (`ms`) computed strictly from valid PVT responses.
-   * **Seven Required PVT Metrics (Lecture Topic 06):**
-     1. **Mean Reciprocal RT (`1/RT`)** in $\text{s}^{-1}$
-     2. **Mean Reciprocal RT Excluding Lapses (`1/RT500`)** ($\text{RT} \le 500\text{ ms}$) in $\text{s}^{-1}$
-     3. **Reciprocal RT Variability (`1/RT Variability`)** — 90th minus 10th percentile of $1/\text{RT}$ in $\text{s}^{-1}$
-     4. **False RT (%)** — false responses ($\text{RT} < 100\text{ ms}$ or presses without a stimulus) divided by valid stimuli
-     5. **Lapses** — count and percentage of responses with $\text{RT} > 500\text{ ms}$ (including 2,500 ms timeouts)
-     6. **Fastest 10%** — mean reciprocal of the fastest 10% of RTs in $\text{s}^{-1}$
-     7. **Slowest 10%** — mean reciprocal of the slowest 10% of RTs in $\text{s}^{-1}$
-3. **Driving Performance:** Total packages collected, average seconds per package, and session duration.
+### Seven Standard PVT Outcome Metrics (Results Screen & Summary CSV)
 
----
-
-## Data Exports (`.CSV`)
-
-Three separate CSV files can be downloaded directly from the results screen:
-
-1. **`pvt_raw_data_<ID>_<DATE>.csv`**: Trial-by-trial log of every PVT stimulus onset, response timestamp, reaction time (`ms`), reciprocal RT (`1/s`), lapse flag, and false start event.
-2. **`driving_data_<ID>_<DATE>.csv`**: Timestamped log of every collected package, inter-pickup interval (`ms`), and map coordinates.
-3. **`full_results_summary_<ID>_<DATE>.csv`**: Single-row participant summary containing all overall counts, raw RT stats, all 7 PVT metrics, and driving performance totals.
+1. **Mean Reciprocal RT (`1/RT`):** Mean of `1000 / RT` (in `1/s`) across all actual responded stimuli (`RT ≥ 100 ms`).
+2. **Mean Reciprocal RT Excl. Lapses (`1/RT500`):** Mean of `1000 / RT` (in `1/s`) for non-lapse responses (`100 ms ≤ RT ≤ 500 ms`).
+3. **Reciprocal RT Variability (`1/RT Variability`):** 90th percentile minus 10th percentile of `1000 / RT` (in `1/s`) across actual responses.
+4. **False RT (%):** `(False Starts ÷ Completed Stimuli) × 100`.
+5. **Lapses:** Total count and percentage of slow responses (`RT > 500 ms`) plus missed timeouts (`≥ 2,500 ms`).
+6. **Fastest 10%:** Mean of `1000 / RT` (in `1/s`) for the fastest 10% of actual responses.
+7. **Slowest 10%:** Mean of `1000 / RT` (in `1/s`) for the slowest 10% of actual responses.
 
 ---
 
-## How to Run
+## Data Exports (.CSV)
 
-1. Open `index.html` directly in any modern web browser, or host the repository via **GitHub Pages**.
-2. Enter a **Participant ID** (e.g., `P01`) and click **Start 3-Minute Session (180s)**.
+At the end of the 3-minute session, three CSV files can be downloaded directly from the Results Summary screen:
+
+1. **`pvt_raw_data_<ID>_<DATE>.csv`** — Chronological trial-by-trial log of every PVT stimulus onset, response timestamp, reaction time (`ms`), reciprocal RT (`1/s`), lapse/timeout flags, and false start events.
+2. **`package_collection_data_<ID>_<DATE>.csv`** — Timestamped log of every package pickup, inter-pickup interval (`ms`), and world coordinates `(x, y)`.
+3. **`full_results_summary_<ID>_<DATE>.csv`** — Single-row participant summary containing session counts, mean/fastest/slowest RT (`ms`), all seven PVT metrics, total packages collected, and mean pickup interval (`s`).
+
+---
+
+## Running & Deployment
+
+No build tools, dependencies, or backend servers are required:
+
+- **Local:** Open `index.html` directly in any modern desktop browser (Chrome, Edge, Safari, Firefox).
+- **GitHub Pages:** Commit `index.html` and `README.md` to the root of your repository and enable **Settings → Pages → Deploy from branch (`main` / `/root`)**.
