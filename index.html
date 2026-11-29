@@ -12,6 +12,10 @@
       user-select: none;
     }
 
+    input {
+      user-select: text;
+    }
+
     html, body {
       width: 100vw;
       height: 100vh;
@@ -126,28 +130,34 @@
       top: 96px;
       left: 50%;
       transform: translateX(-50%);
-      width: 112px;
-      height: 112px;
+      width: 124px;
+      height: 124px;
       border-radius: 50%;
-      background: rgba(15, 23, 42, 0.92);
-      border: 2px solid rgba(148, 163, 184, 0.35);
+      background: rgba(15, 23, 42, 0.94);
+      border: 2px solid rgba(148, 163, 184, 0.38);
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
       display: flex;
       align-items: center;
       justify-content: center;
       z-index: 15;
       pointer-events: none;
+      transition: border-color 0.04s linear, box-shadow 0.04s linear;
+    }
+
+    #pvtBeaconContainer.active-onset {
+      border-color: #4ade80;
+      box-shadow: 0 0 28px rgba(34, 197, 94, 0.55), 0 10px 28px rgba(0, 0, 0, 0.55);
     }
 
     #pvtStimulusCircle {
-      width: 70px;
-      height: 70px;
+      width: 82px;
+      height: 82px;
       border-radius: 50%;
       background: #22c55e;
-      box-shadow: 0 0 26px #22c55e, 0 0 52px rgba(34, 197, 94, 0.75);
+      box-shadow: 0 0 28px #22c55e, 0 0 58px rgba(34, 197, 94, 0.85);
       opacity: 0;
-      transform: scale(0.75);
-      transition: opacity 0.03s linear, transform 0.05s ease-out;
+      transform: scale(0.78);
+      transition: opacity 0.025s linear, transform 0.045s ease-out;
     }
 
     #pvtStimulusCircle.visible {
@@ -157,7 +167,7 @@
 
     #pvtFeedbackTag {
       position: fixed;
-      top: 216px;
+      top: 228px;
       left: 50%;
       transform: translateX(-50%);
       font-size: 12px;
@@ -169,7 +179,7 @@
       color: #f8fafc;
       z-index: 15;
       opacity: 0;
-      transition: opacity 0.15s ease;
+      transition: opacity 0.12s ease;
       pointer-events: none;
     }
 
@@ -201,31 +211,6 @@
       font-size: 11px;
       color: #e2e8f0;
       font-family: inherit;
-    }
-
-    #dpadHud {
-      bottom: 16px;
-      right: 16px;
-      padding: 10px;
-      display: grid;
-      grid-template-columns: repeat(3, 38px);
-      grid-template-rows: repeat(2, 36px);
-      gap: 5px;
-    }
-
-    .dpad-btn {
-      background: #1e293b;
-      border: 1px solid #475569;
-      color: #e2e8f0;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .dpad-btn:active {
-      background: #38bdf8;
-      color: #0f172a;
     }
 
     /* Overlay Screens */
@@ -504,21 +489,11 @@
     </div>
   </div>
 
-  <!-- Bottom-Right Touch / Mouse D-Pad -->
-  <div id="dpadHud" class="hud-panel" aria-label="On-screen driving controls">
-    <div></div>
-    <button type="button" class="dpad-btn" data-dir="up">↑</button>
-    <div></div>
-    <button type="button" class="dpad-btn" data-dir="left">←</button>
-    <button type="button" class="dpad-btn" data-dir="down">↓</button>
-    <button type="button" class="dpad-btn" data-dir="right">→</button>
-  </div>
-
   <!-- Start Screen Modal -->
   <div id="startScreen" class="overlay-screen">
     <div class="modal-card">
       <h1>Drive & Decide PVT — 3-Minute Driving Vigilance Game</h1>
-      <p class="subtitle">Collect as many yellow packages as possible in 180 seconds while responding immediately whenever the green vigilance light turns on.</p>
+      <p class="subtitle">Dual-task driving vigilance simulation: collect yellow packages over 180 seconds while responding immediately whenever the green vigilance light turns on.</p>
 
       <div class="grid-2">
         <div class="info-box">
@@ -532,8 +507,8 @@
         <div class="info-box">
           <h3>Two Continuous Tasks</h3>
           <ul>
-            <li><strong>1. Package Delivery (Tracking Task):</strong> Follow the <strong>top-left minimap</strong> to drive over yellow packages. Each collected package immediately spawns a new one elsewhere on the road grid.</li>
-            <li style="margin-top:6px; color:#86efac;"><strong>2. Green Light Vigilance (Primary PVT Task):</strong> Watch the top-center circle. As soon as it turns <strong>green</strong>, press <kbd>Spacebar</kbd> immediately! Do not press before it lights up.</li>
+            <li><strong>1. Package Collection (Tracking Task):</strong> Follow the <strong>top-left minimap</strong> to drive over yellow packages. Each collected package immediately spawns a new one elsewhere on the road grid.</li>
+            <li style="margin-top:6px; color:#86efac;"><strong>2. Green Light Vigilance (Primary PVT Task):</strong> The first green circle appears <strong>2–6 seconds</strong> after the session starts. Subsequent circles appear at randomized <strong>2–6 second intervals</strong> after the previous response or timeout (2.5 s). Press <kbd>Spacebar</kbd> as quickly as possible when the circle turns green.</li>
           </ul>
         </div>
       </div>
@@ -741,24 +716,24 @@
         {
           key: "false_rt_pct",
           name: "4. False RT",
-          definitionNote: "False starts (no stimulus or RT < 100 ms) ÷ completed stimuli (%)",
-          rawValue: (respondedTrials, falseStartCount, totalCompletedStimuli) => {
-            if (!totalCompletedStimuli) return "";
-            return ((falseStartCount / totalCompletedStimuli) * 100).toFixed(2);
+          definitionNote: "False starts (no stimulus or RT < 100 ms) ÷ total stimuli presented (%)",
+          rawValue: (respondedTrials, falseStartCount, totalStimuliPresented) => {
+            if (!totalStimuliPresented) return "";
+            return ((falseStartCount / totalStimuliPresented) * 100).toFixed(2);
           },
-          format: (respondedTrials, falseStartCount, totalCompletedStimuli) => {
-            if (!totalCompletedStimuli) return "N/A";
-            const pct = (falseStartCount / totalCompletedStimuli) * 100;
-            return `${pct.toFixed(1)}% (${falseStartCount}/${totalCompletedStimuli})`;
+          format: (respondedTrials, falseStartCount, totalStimuliPresented) => {
+            if (!totalStimuliPresented) return "N/A";
+            const pct = (falseStartCount / totalStimuliPresented) * 100;
+            return `${pct.toFixed(1)}% (${falseStartCount}/${totalStimuliPresented})`;
           }
         },
         {
           key: "lapses_count",
           name: "5. Lapses (Slow Responses + Missed Timeouts)",
-          definitionNote: "Responses with RT > 500 ms plus unresponded timeouts (≥ 2,500 ms)",
-          rawValue: (respondedTrials, falseStartCount, totalCompletedStimuli, totalLapsesCount) => totalLapsesCount,
-          format: (respondedTrials, falseStartCount, totalCompletedStimuli, totalLapsesCount, slowLapseCount, missedCount) => {
-            const pct = totalCompletedStimuli ? ((totalLapsesCount / totalCompletedStimuli) * 100).toFixed(1) : "0.0";
+          definitionNote: "Responses with RT > 500 ms plus unresponded timeouts (≥ 2,500 ms) ÷ total stimuli presented",
+          rawValue: (respondedTrials, falseStartCount, totalStimuliPresented, totalLapsesCount) => totalLapsesCount,
+          format: (respondedTrials, falseStartCount, totalStimuliPresented, totalLapsesCount, slowLapseCount, missedCount) => {
+            const pct = totalStimuliPresented ? ((totalLapsesCount / totalStimuliPresented) * 100).toFixed(1) : "0.0";
             return `${totalLapsesCount} (${pct}%) [${slowLapseCount} slow, ${missedCount} missed]`;
           }
         },
@@ -896,17 +871,7 @@
         keys.up = keys.down = keys.left = keys.right = false;
       });
 
-      document.querySelectorAll(".dpad-btn").forEach(btn => {
-        const dir = btn.dataset.dir;
-        const setDir = (val) => { keys[dir] = val; };
-        btn.addEventListener("mousedown", () => setDir(true));
-        btn.addEventListener("mouseup", () => setDir(false));
-        btn.addEventListener("mouseleave", () => setDir(false));
-        btn.addEventListener("touchstart", (e) => { e.preventDefault(); setDir(true); }, { passive: false });
-        btn.addEventListener("touchend", (e) => { e.preventDefault(); setDir(false); }, { passive: false });
-      });
-
-      // Standard PVT protocol: schedule random 2–6s Inter-Stimulus Interval after response/timeout
+      // Schedule a randomized 2–6 second interval after session start or previous response/timeout.
       function scheduleNextPvtStimulus(nowPerf) {
         nextPvtStimulusPerf = nowPerf + PVT_MIN_ISI_MS + Math.random() * PVT_ISI_JITTER_MS;
       }
@@ -917,7 +882,7 @@
           stimulusNumber: pvtStimulusCounter,
           participantId,
           onsetPerfMs: nowPerf,
-          onsetSessionMs: Math.round(nowPerf - sessionStartPerf),
+          onsetSessionMs: Number((nowPerf - sessionStartPerf).toFixed(2)),
           responsePerfMs: null,
           responseSessionMs: null,
           rtMs: null,
@@ -925,10 +890,12 @@
           status: "pending",
           responded: false
         };
+        document.getElementById("pvtBeaconContainer").classList.add("active-onset");
         document.getElementById("pvtStimulusCircle").classList.add("visible");
       }
 
       function hidePvtStimulus() {
+        document.getElementById("pvtBeaconContainer").classList.remove("active-onset");
         document.getElementById("pvtStimulusCircle").classList.remove("visible");
       }
 
@@ -938,17 +905,23 @@
         tag.style.color = color;
         tag.classList.add("show");
         clearTimeout(feedbackTimeout);
-        feedbackTimeout = setTimeout(() => tag.classList.remove("show"), 950);
+        feedbackTimeout = setTimeout(() => tag.classList.remove("show"), 700);
       }
 
       function handlePvtSpacebarPress(nowPerf) {
+        // Prevent responses after the 3-minute session limit before the final animation frame runs.
+        if (nowPerf - sessionStartPerf >= SESSION_DURATION_MS) {
+          endSession(nowPerf);
+          return;
+        }
+
         if (!pvtActiveTrial) {
           pvtFalseStartRecords.push({
             falseStartNumber: pvtFalseStartRecords.length + 1,
             participantId,
             stimulusNumber: null,
             onsetSessionMs: "",
-            responseSessionMs: Math.round(nowPerf - sessionStartPerf),
+            responseSessionMs: Number((nowPerf - sessionStartPerf).toFixed(2)),
             rtMs: "",
             reciprocalRt: "",
             status: "false_start_no_stimulus"
@@ -960,14 +933,26 @@
         if (pvtActiveTrial.responded) return;
         const rt = nowPerf - pvtActiveTrial.onsetPerfMs;
 
+        // If the response window has expired between animation frames, record a missed stimulus.
+        if (rt >= PVT_RESPONSE_WINDOW_MS) {
+          pvtActiveTrial.responded = false;
+          pvtActiveTrial.status = "missed";
+          pvtStimulusRecords.push({ ...pvtActiveTrial });
+          pvtActiveTrial = null;
+          hidePvtStimulus();
+          showPvtFeedback("MISSED STIMULUS — LAPSE", "#ef4444");
+          scheduleNextPvtStimulus(nowPerf);
+          return;
+        }
+
         if (rt < FALSE_START_MS) {
           pvtFalseStartRecords.push({
             falseStartNumber: pvtFalseStartRecords.length + 1,
             participantId,
             stimulusNumber: pvtActiveTrial.stimulusNumber,
             onsetSessionMs: pvtActiveTrial.onsetSessionMs,
-            responseSessionMs: Math.round(nowPerf - sessionStartPerf),
-            rtMs: Math.round(rt),
+            responseSessionMs: Number((nowPerf - sessionStartPerf).toFixed(2)),
+            rtMs: Number(rt.toFixed(2)),
             reciprocalRt: "",
             status: "false_start_lt_100ms"
           });
@@ -975,18 +960,20 @@
           return;
         }
 
+        // Consistent decimal RT precision across stored RT and reciprocal RT
+        const preciseRt = Number(rt.toFixed(2));
         pvtActiveTrial.responded = true;
         pvtActiveTrial.responsePerfMs = nowPerf;
-        pvtActiveTrial.responseSessionMs = Math.round(nowPerf - sessionStartPerf);
-        pvtActiveTrial.rtMs = Math.round(rt);
-        pvtActiveTrial.reciprocalRt = Number((1000 / rt).toFixed(4));
+        pvtActiveTrial.responseSessionMs = Number((nowPerf - sessionStartPerf).toFixed(2));
+        pvtActiveTrial.rtMs = preciseRt;
+        pvtActiveTrial.reciprocalRt = Number((1000 / preciseRt).toFixed(4));
 
-        if (rt > LAPSE_THRESHOLD_MS) {
+        if (preciseRt > LAPSE_THRESHOLD_MS) {
           pvtActiveTrial.status = "lapse";
-          showPvtFeedback(`${pvtActiveTrial.rtMs} ms — LAPSE (>500ms)`, "#ef4444");
+          showPvtFeedback(`${Math.round(preciseRt)} ms — LAPSE (>500ms)`, "#ef4444");
         } else {
           pvtActiveTrial.status = "valid";
-          showPvtFeedback(`${pvtActiveTrial.rtMs} ms`, "#22c55e");
+          showPvtFeedback(`${Math.round(preciseRt)} ms`, "#22c55e");
         }
 
         pvtStimulusRecords.push({ ...pvtActiveTrial });
@@ -1073,11 +1060,15 @@
         timerEl.className = remainingMs <= 20000 ? "hud-value warning" : "hud-value";
 
         if (remainingMs <= 0) {
-          endSession();
+          endSession(nowPerf);
           return;
         }
 
-        if (!pvtActiveTrial && nowPerf >= nextPvtStimulusPerf && remainingMs > 1200) {
+        if (
+          !pvtActiveTrial &&
+          nowPerf >= nextPvtStimulusPerf &&
+          remainingMs > PVT_RESPONSE_WINDOW_MS + 500
+        ) {
           triggerPvtStimulus(nowPerf);
         } else if (pvtActiveTrial) {
           checkPvtTimeout(nowPerf);
@@ -1159,7 +1150,7 @@
               participantId,
               packageNumber: packagesCollected,
               collectedSessionMs: collectedMs,
-              intervalSinceLastMs: intervalMs,
+              intervalSinceLastMs: packagesCollected > 1 ? intervalMs : "",
               worldX: Math.round(pkg.x),
               worldY: Math.round(pkg.y)
             });
@@ -1399,6 +1390,8 @@
         pvtStimulusCounter = 0;
         pvtStimulusRecords = [];
         pvtFalseStartRecords = [];
+        clearTimeout(feedbackTimeout);
+        document.getElementById("pvtFeedbackTag").classList.remove("show");
         hidePvtStimulus();
 
         document.getElementById("packageDisplay").textContent = "0";
@@ -1416,13 +1409,21 @@
         requestAnimationFrame(gameLoop);
       }
 
-      function endSession() {
+      function endSession(nowPerf = performance.now()) {
+        if (gameState === "ended") return;
+
         if (pvtActiveTrial) {
-          pvtActiveTrial.status = "incomplete_end";
+          if (nowPerf - pvtActiveTrial.onsetPerfMs >= PVT_RESPONSE_WINDOW_MS) {
+            pvtActiveTrial.status = "missed";
+          } else {
+            pvtActiveTrial.status = "incomplete_end";
+          }
+
           pvtStimulusRecords.push({ ...pvtActiveTrial });
           pvtActiveTrial = null;
           hidePvtStimulus();
         }
+
         gameState = "ended";
         renderResultsScreen();
         document.getElementById("resultsScreen").classList.remove("hidden");
@@ -1432,16 +1433,21 @@
         const respondedStimuli = pvtStimulusRecords.filter(t => t.status === "valid" || t.status === "lapse");
         const slowLapseTrials = pvtStimulusRecords.filter(t => t.status === "lapse");
         const missedTrials = pvtStimulusRecords.filter(t => t.status === "missed");
+        const incompleteTrials = pvtStimulusRecords.filter(t => t.status === "incomplete_end");
+
         const totalLapsesCount = slowLapseTrials.length + missedTrials.length;
-        const totalCompletedStimuli = respondedStimuli.length + missedTrials.length;
+        const totalStimuliPresented = pvtStimulusCounter;
         const falseStartCount = pvtFalseStartRecords.length;
+        const lapsePercentage = totalStimuliPresented ? (totalLapsesCount / totalStimuliPresented) * 100 : null;
 
         const rts = respondedStimuli.map(t => t.rtMs);
         const meanRtMs = rts.length ? (rts.reduce((a, b) => a + b, 0) / rts.length) : null;
         const fastestRtMs = rts.length ? Math.min(...rts) : null;
         const slowestRtMs = rts.length ? Math.max(...rts) : null;
 
-        const intervals = packageEventRecords.map(p => p.intervalSinceLastMs);
+        const intervals = packageEventRecords
+          .filter(p => p.intervalSinceLastMs !== "")
+          .map(p => p.intervalSinceLastMs);
         const meanPackageIntervalMs = intervals.length
           ? (intervals.reduce((a, b) => a + b, 0) / intervals.length)
           : null;
@@ -1450,8 +1456,10 @@
           respondedStimuli,
           slowLapseTrials,
           missedTrials,
+          incompleteTrials,
           totalLapsesCount,
-          totalCompletedStimuli,
+          lapsePercentage,
+          totalStimuliPresented,
           falseStartCount,
           meanRtMs,
           fastestRtMs,
@@ -1462,9 +1470,12 @@
 
       function renderResultsScreen() {
         const stats = getSummaryStats();
+        const incompleteNote = stats.incompleteTrials.length
+          ? ` (${stats.incompleteTrials.length} interrupted at session end)`
+          : "";
 
         document.getElementById("sessionMetaText").textContent =
-          `Participant: ${participantId} | Session Duration: 03:00 (180.0s) | Completed Stimuli: ${stats.totalCompletedStimuli}`;
+          `Participant: ${participantId} | Session Duration: 03:00 (180.0s) | Total Stimuli Presented: ${stats.totalStimuliPresented}${incompleteNote}`;
 
         // 1. Overall Results
         document.getElementById("resPvtValid").textContent = stats.respondedStimuli.length;
@@ -1476,9 +1487,9 @@
         document.getElementById("resMeanRtMs").textContent =
           stats.meanRtMs !== null ? `${stats.meanRtMs.toFixed(1)} ms` : "N/A";
         document.getElementById("resFastestRtMs").textContent =
-          stats.fastestRtMs !== null ? `${stats.fastestRtMs} ms` : "N/A";
+          stats.fastestRtMs !== null ? `${stats.fastestRtMs.toFixed(1)} ms` : "N/A";
         document.getElementById("resSlowestRtMs").textContent =
-          stats.slowestRtMs !== null ? `${stats.slowestRtMs} ms` : "N/A";
+          stats.slowestRtMs !== null ? `${stats.slowestRtMs.toFixed(1)} ms` : "N/A";
 
         const tbody = document.getElementById("pvtMetricsBody");
         tbody.innerHTML = "";
@@ -1490,7 +1501,7 @@
             <td class="metric-val">${metric.format(
               stats.respondedStimuli,
               stats.falseStartCount,
-              stats.totalCompletedStimuli,
+              stats.totalStimuliPresented,
               stats.totalLapsesCount,
               stats.slowLapseTrials.length,
               stats.missedTrials.length
@@ -1520,7 +1531,9 @@
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
-        URL.revokeObjectURL(url);
+        setTimeout(() => {
+          URL.revokeObjectURL(url);
+        }, 1000);
       }
 
       // Download 1: PVT Raw Data (.CSV)
@@ -1608,11 +1621,13 @@
         const headers = [
           "participant_id",
           "session_duration_s",
-          "completed_stimuli",
+          "total_stimuli_presented",
+          "incomplete_end_stimuli",
           "actual_pvt_responses",
           "slow_lapses_gt_500ms",
           "missed_timeouts",
           "total_lapses",
+          "lapse_percentage",
           "total_false_starts",
           "average_rt_ms_actual",
           "fastest_rt_ms_actual",
@@ -1625,19 +1640,21 @@
         const row = [
           participantId,
           180,
-          stats.totalCompletedStimuli,
+          stats.totalStimuliPresented,
+          stats.incompleteTrials.length,
           stats.respondedStimuli.length,
           stats.slowLapseTrials.length,
           stats.missedTrials.length,
           stats.totalLapsesCount,
+          stats.lapsePercentage !== null ? stats.lapsePercentage.toFixed(2) : "",
           stats.falseStartCount,
-          stats.meanRtMs !== null ? stats.meanRtMs.toFixed(1) : "",
-          stats.fastestRtMs !== null ? stats.fastestRtMs : "",
-          stats.slowestRtMs !== null ? stats.slowestRtMs : "",
+          stats.meanRtMs !== null ? stats.meanRtMs.toFixed(2) : "",
+          stats.fastestRtMs !== null ? stats.fastestRtMs.toFixed(2) : "",
+          stats.slowestRtMs !== null ? stats.slowestRtMs.toFixed(2) : "",
           ...PVT_SEVEN_METRICS.map(m => m.rawValue(
             stats.respondedStimuli,
             stats.falseStartCount,
-            stats.totalCompletedStimuli,
+            stats.totalStimuliPresented,
             stats.totalLapsesCount
           )),
           packagesCollected,
