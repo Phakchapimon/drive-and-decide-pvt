@@ -500,7 +500,7 @@
     </div>
     <div class="hud-divider"></div>
     <div>
-      <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Drive &nbsp; <kbd>B</kbd> Brake &nbsp; | &nbsp; <kbd>Space</kbd> Green Circle Vigilance Signal
+      <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> Drive &nbsp; | &nbsp; <kbd>Space</kbd> Green Circle Vigilance Signal
     </div>
   </div>
 
@@ -525,7 +525,6 @@
           <h3>Controls</h3>
           <table class="controls-table">
             <tr><td><kbd>↑</kbd> <kbd>↓</kbd> <kbd>←</kbd> <kbd>→</kbd> / <kbd>WASD</kbd></td><td>Drive along the road network (release to stop)</td></tr>
-            <tr><td><kbd>B</kbd></td><td>Quick brake</td></tr>
             <tr><td><kbd>Spacebar</kbd></td><td><strong>PVT Response ONLY</strong> — press as fast as possible when the green circle lights up</td></tr>
           </table>
         </div>
@@ -838,7 +837,7 @@
       let sessionStartPerf = 0;
       let lastFramePerf = 0;
 
-      const keys = { up: false, down: false, left: false, right: false, brake: false };
+      const keys = { up: false, down: false, left: false, right: false };
 
       const car = {
         x: 320,
@@ -849,7 +848,6 @@
         speed: 0,
         maxSpeed: 310,
         friction: 1150,
-        brakeDecel: 2600,
         width: 26,
         height: 46
       };
@@ -879,7 +877,6 @@
         if (code === "ArrowDown" || code === "KeyS") { keys.down = true; if (gameState === "playing") e.preventDefault(); }
         if (code === "ArrowLeft" || code === "KeyA") { keys.left = true; if (gameState === "playing") e.preventDefault(); }
         if (code === "ArrowRight" || code === "KeyD") { keys.right = true; if (gameState === "playing") e.preventDefault(); }
-        if (code === "KeyB") { keys.brake = true; if (gameState === "playing") e.preventDefault(); }
 
         if (code === "Space" && gameState === "playing") {
           e.preventDefault();
@@ -893,11 +890,10 @@
         if (code === "ArrowDown" || code === "KeyS") keys.down = false;
         if (code === "ArrowLeft" || code === "KeyA") keys.left = false;
         if (code === "ArrowRight" || code === "KeyD") keys.right = false;
-        if (code === "KeyB") keys.brake = false;
       });
 
       window.addEventListener("blur", () => {
-        keys.up = keys.down = keys.left = keys.right = keys.brake = false;
+        keys.up = keys.down = keys.left = keys.right = false;
       });
 
       document.querySelectorAll(".dpad-btn").forEach(btn => {
@@ -1089,12 +1085,10 @@
 
         let inputX = 0;
         let inputY = 0;
-        if (!keys.brake) {
-          if (keys.left) inputX -= 1;
-          if (keys.right) inputX += 1;
-          if (keys.up) inputY -= 1;
-          if (keys.down) inputY += 1;
-        }
+        if (keys.left) inputX -= 1;
+        if (keys.right) inputX += 1;
+        if (keys.up) inputY -= 1;
+        if (keys.down) inputY += 1;
 
         if (inputX !== 0 || inputY !== 0) {
           const mag = Math.hypot(inputX, inputY);
@@ -1111,13 +1105,12 @@
           while (diff < -Math.PI) diff += Math.PI * 2;
           car.angle += diff * Math.min(1, 18 * dt);
         } else {
-          const decel = keys.brake ? car.brakeDecel : car.friction;
           const currentSpeed = Math.hypot(car.vx, car.vy);
-          if (currentSpeed <= decel * dt) {
+          if (currentSpeed <= car.friction * dt) {
             car.vx = 0;
             car.vy = 0;
           } else {
-            const scale = (currentSpeed - decel * dt) / currentSpeed;
+            const scale = (currentSpeed - car.friction * dt) / currentSpeed;
             car.vx *= scale;
             car.vy *= scale;
           }
@@ -1325,7 +1318,7 @@
         ctx.fillRect(car.height / 2 - 3, -car.width / 2 + 3, 3, 5);
         ctx.fillRect(car.height / 2 - 3, car.width / 2 - 8, 3, 5);
 
-        ctx.fillStyle = keys.brake ? "#ff2a2a" : "#7f1d1d";
+        ctx.fillStyle = car.speed < 5 ? "#ef4444" : "#7f1d1d";
         ctx.fillRect(-car.height / 2, -car.width / 2 + 3, 3, 5);
         ctx.fillRect(-car.height / 2, car.width / 2 - 8, 3, 5);
 
@@ -1388,7 +1381,7 @@
 
       function startSession() {
         participantId = document.getElementById("participantIdInput").value.trim() || "P01";
-        keys.up = keys.down = keys.left = keys.right = keys.brake = false;
+        keys.up = keys.down = keys.left = keys.right = false;
         if (document.activeElement) document.activeElement.blur();
         canvas.focus();
 
