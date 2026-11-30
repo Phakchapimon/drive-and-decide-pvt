@@ -1,21 +1,21 @@
-# Drive & Decide PVT — 3-Minute Driving Vigilance Game
+# Drive & Decide PVT: 3-Minute Driving Vigilance Game
 
-A browser-based dual-task Psychomotor Vigilance Task (PVT) and continuous tracking simulation built in vanilla HTML5 Canvas and JavaScript. Participants navigate a 2D road grid to collect delivery packages over a **180-second (3-minute)** session while responding immediately to a top-center green vigilance signal.
+Drive & Decide PVT is a browser-based game that combines the standard 3-minute Psychomotor Vigilance Task (PVT) with a driving and package-collection task.
 
----
-
-## Experimental Paradigm & Tasks
-
-1. **Primary Vigilance Task (PVT Beacon):**
-   - A circular vigilance indicator at the top-center of the screen illuminates **green** at random Inter-Stimulus Intervals (ISI) between **2,000 ms and 6,000 ms** after session start or after the previous trial ends.
-   - Participants must press `Spacebar` as quickly as possible upon signal onset.
-   - **Live Feedback:** During gameplay, valid responses display reaction time in milliseconds (`XXX ms`), slow responses (`> 500 ms`) flag a lapse, unresponded signals (`≥ 2,500 ms`) time out as missed lapses, and premature presses (`No stimulus` or `RT < 100 ms`) register as false starts.
-
-2. **Continuous Tracking Task (Package Delivery):**
-   - Participants drive along a 4×4 road grid using the **top-left minimap** to locate and collect yellow packages (`PKG`).
-   - Three active packages remain on the map at all times; collecting one immediately spawns a replacement elsewhere on the road network.
+During the game, participants need to drive a car around a road map and collect packages while also paying attention to the green light signal. Whenever the green light appears, they need to press the Spacebar as quickly as possible.
 
 ---
+
+**How the Game Works**
+The game lasts for 3 minutes (180 seconds). Participants need to do two tasks at the same time:
+
+1. Green Light Vigilance (PVT Task)
+A green circle appears at the top-center of the screen at a random interval. Participants need to press the Spacebar as quickly as possible when the green circle appears. The game records their reaction time in milliseconds. Slow responses (500 ms or longer), missed signals (2,500 ms timeout), and false starts are also recorded.
+
+2. Driving and Package Collection
+Participants control a car and drive around a road map. The minimap is shown at the top-left corner of the screen. There are always three yellow packages on the map. When a participant collects a package, a new one appears somewhere else on the map. The total number of collected packages is recorded at the end.
+---
+
 
 ## Controls
 
@@ -26,27 +26,24 @@ A browser-based dual-task Psychomotor Vigilance Task (PVT) and continuous tracki
 | `Enter` (on Start Screen) | Start the 3-minute session |
 
 ---
+## Game Settings and PVT Measurements
 
-## PVT Timing Thresholds & Computed Metrics
+- **Game Duration:** 3 minutes (180,000 ms)
+- **Green Light Interval:** Randomly between 2 and 6 seconds
+- **Response Timeout:** 2,500 ms
+- **False Start:** Pressing the Spacebar before the green light appears or responding in less than 100 ms.
+- **Lapse:** Response time of 500 ms or longer, or not responding before the 2,500 ms timeout.
 
-- **Session Duration:** `180,000 ms` (03:00)
-- **Inter-Stimulus Interval (ISI):** `2,000 ms` minimum + `0–4,000 ms` random jitter (`2,000–6,000 ms`)
-- **Response Timeout Window:** `2,500 ms`
-- **False Start Threshold:** Press before stimulus onset or `RT < 100 ms`
-- **Lapse Threshold:** `RT > 500 ms` (slow lapse) or unresponded timeout (`≥ 2,500 ms`, missed lapse)
-
-### Seven Standard PVT Outcome Metrics (Results Screen & Summary CSV)
-
+After the game finishes, the results screen automatically calculates seven PVT measurements:
 1. **Mean Reciprocal RT (`1/RT`):** Mean of `1000 / RT` (in `1/s`) across all actual responded stimuli (`RT ≥ 100 ms`).
-2. **Mean Reciprocal RT Excl. Lapses (`1/RT500`):** Mean of `1000 / RT` (in `1/s`) for non-lapse responses (`100 ms ≤ RT ≤ 500 ms`).
+2. **Mean Reciprocal RT Excl. Lapses (`1/RT500`):** Mean of `1000 / RT` (in `1/s`) for non-lapse responses (`100 ms ≤ RT < 500 ms`).
 3. **Reciprocal RT Variability (`1/RT Variability`):** 90th percentile minus 10th percentile of `1000 / RT` (in `1/s`) across actual responses.
 4. **False RT (%):** `(False Starts ÷ Total Stimuli Presented) × 100`.
-5. **Lapses:** Total count and percentage of slow responses (`RT > 500 ms`) plus missed timeouts (`≥ 2,500 ms`) relative to total stimuli presented.
+5. **Lapses:** Total count and percentage of slow responses (`RT ≥ 500 ms`) plus missed timeouts (`≥ 2,500 ms`) relative to total stimuli presented.
 6. **Fastest 10%:** Mean of `1000 / RT` (in `1/s`) for the fastest 10% of actual responses.
 7. **Slowest 10%:** Mean of `1000 / RT` (in `1/s`) for the slowest 10% of actual responses.
 
 ---
-
 ## Data Exports (.CSV)
 
 At the end of the 3-minute session, three CSV files can be downloaded directly from the Results Summary screen:
