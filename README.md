@@ -6,7 +6,7 @@ During the game, participants need to drive a car around a road map and collect 
 
 ---
 
-**How the Game Works**
+## How the Game Works
 The game lasts for 3 minutes (180 seconds). Participants need to do two tasks at the same time:
 
 1. Green Light Vigilance (PVT Task)
