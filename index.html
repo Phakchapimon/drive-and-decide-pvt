@@ -577,7 +577,6 @@
         <thead>
           <tr>
             <th>PVT Metric</th>
-            <th>Operational Definition</th>
             <th>Value</th>
           </tr>
         </thead>
@@ -672,7 +671,6 @@
         {
           key: "mean_reciprocal_rt",
           name: "1. Mean Reciprocal RT (1/RT)",
-          definitionNote: "Mean of 1000 / RT (in 1/s) across all responded trials (RT ≥ 100 ms)",
           rawValue: (respondedTrials) => {
             if (!respondedTrials.length) return "";
             return (respondedTrials.reduce((sum, t) => sum + (1000 / t.rtMs), 0) / respondedTrials.length).toFixed(4);
@@ -686,7 +684,6 @@
         {
           key: "mean_reciprocal_rt500",
           name: "2. Mean Reciprocal RT Excl. Lapses (1/RT500)",
-          definitionNote: "Mean of 1000 / RT (in 1/s) for valid non-lapse trials (100 ms ≤ RT < 500 ms)",
           rawValue: (respondedTrials) => {
             const nonLapse = respondedTrials.filter(t => t.rtMs < LAPSE_THRESHOLD_MS);
             if (!nonLapse.length) return "";
@@ -702,7 +699,6 @@
         {
           key: "reciprocal_rt_variability",
           name: "3. Reciprocal RT Variability (1/RT Variability)",
-          definitionNote: "90th percentile minus 10th percentile of 1000 / RT (in 1/s) across responded trials",
           rawValue: (respondedTrials) => {
             if (!respondedTrials.length) return "";
             const sortedRecips = respondedTrials.map(t => 1000 / t.rtMs).sort((a, b) => a - b);
@@ -721,7 +717,6 @@
         {
           key: "false_rt_pct",
           name: "4. False RT",
-          definitionNote: "False starts (no stimulus or RT < 100 ms) ÷ total trials presented (%)",
           rawValue: (respondedTrials, falseStartCount, totalStimuliPresented) => {
             if (!totalStimuliPresented) return "";
             return ((falseStartCount / totalStimuliPresented) * 100).toFixed(2);
@@ -735,7 +730,6 @@
         {
           key: "lapses_count",
           name: "5. Lapses (Slow Responses ≥ 500 ms + Missed Timeouts)",
-          definitionNote: "Responses with RT ≥ 500 ms plus unresponded timeouts (≥ 2,500 ms) ÷ total trials presented",
           rawValue: (respondedTrials, falseStartCount, totalStimuliPresented, totalLapsesCount) => totalLapsesCount,
           format: (respondedTrials, falseStartCount, totalStimuliPresented, totalLapsesCount, slowLapseCount, missedCount) => {
             const pct = totalStimuliPresented ? ((totalLapsesCount / totalStimuliPresented) * 100).toFixed(1) : "0.0";
@@ -745,7 +739,6 @@
         {
           key: "fastest_10_pct_1_per_s",
           name: "6. Fastest 10%",
-          definitionNote: "Mean of 1000 / RT (in 1/s) for the fastest 10% of responded trials",
           rawValue: (respondedTrials) => {
             if (!respondedTrials.length) return "";
             const sortedAsc = [...respondedTrials].sort((a, b) => a.rtMs - b.rtMs);
@@ -765,7 +758,6 @@
         {
           key: "slowest_10_pct_1_per_s",
           name: "7. Slowest 10%",
-          definitionNote: "Mean of 1000 / RT (in 1/s) for the slowest 10% of responded trials",
           rawValue: (respondedTrials) => {
             if (!respondedTrials.length) return "";
             const sortedDesc = [...respondedTrials].sort((a, b) => b.rtMs - a.rtMs);
